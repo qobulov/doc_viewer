@@ -135,6 +135,7 @@ class CellStyle {
     this.color,
     this.fill,
     this.align,
+    this.isNumber = false,
   });
 
   final CellFormat format;
@@ -145,4 +146,7 @@ class CellStyle {
 
   /// Null: numbers to the right, text to the left.
   final TextAlign? align;
+
+  /// The text of the cell is a number or a date as another program showed it.
+  final bool isNumber;
 }

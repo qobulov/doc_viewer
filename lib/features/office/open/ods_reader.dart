@@ -159,6 +159,7 @@ class _OdsReader {
             : isRight
             ? TextAlign.right
             : null,
+        isNumber: isRight,
       ),
     );
     return _cellStyles.length - 1;

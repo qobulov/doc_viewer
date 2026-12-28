@@ -78,6 +78,16 @@ void main() {
 
   test('ODS: numbers, dates and codes as they were shown', () async {
     final workbook = await readOds('$folder/namuna.ods');
+    // A date is made smaller, not cut off, when its column is narrow.
+    bool isNumber(Object value) => workbook
+        .styleOf(
+          workbook.sheets.first.cells.values.firstWhere(
+            (cell) => cell.value == value,
+          ),
+        )
+        .isNumber;
+    expect(isNumber('22.12.2026'), isTrue);
+    expect(isNumber('Noutbuk'), isFalse);
     expect(
       [for (final sheet in workbook.sheets) sheet.name],
       ['Savdo', 'Hisobot'],

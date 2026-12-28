@@ -605,9 +605,9 @@ class _CellView extends StatelessWidget {
               : null,
         ),
         child: _fit(
-          value,
           text,
-          TextStyle(
+          isText: value is String && !style.isNumber,
+          style: TextStyle(
             fontSize: fontSize,
             fontWeight: style.isBold ? FontWeight.bold : null,
             fontStyle: style.isItalic ? FontStyle.italic : null,
@@ -623,8 +623,7 @@ class _CellView extends StatelessWidget {
   }
 
   /// A number that is cut off would look like another number.
-  Widget _fit(Object? value, String text, TextStyle style) {
-    final isText = value is String;
+  Widget _fit(String text, {required bool isText, required TextStyle style}) {
     final line = Text(
       text,
       maxLines: 1,
