@@ -959,4 +959,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get protectedNotYetDetail => 'ZIP с паролем открывается.';
+
+  @override
+  String get turnFilm => 'Повернуть';
 }

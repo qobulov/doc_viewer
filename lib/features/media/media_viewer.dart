@@ -12,7 +12,7 @@ import '../file_manager/local_file.dart';
 import '../viewer/viewer_message.dart';
 import '../viewer/viewer_scaffold.dart';
 
-/// Plays video and sound with what Android can decode.
+/// Plays video and sound with what the device can decode.
 class MediaViewer extends StatefulWidget {
   const MediaViewer({super.key, required this.file});
 
@@ -29,6 +29,9 @@ class _MediaViewerState extends State<MediaViewer> {
   bool _isReady = false;
   bool _hasFailed = false;
   bool _isAwake = false;
+
+  /// Quarters of a circle, clockwise. Some films lie on their side.
+  int _turns = 0;
 
   /// The screen stays on while a film plays, not while music does.
   void _keepAwake() => _setAwake(_player.value.isPlaying && _hasPicture);
@@ -95,6 +98,14 @@ class _MediaViewerState extends State<MediaViewer> {
   @override
   Widget build(BuildContext context) => ViewerScaffold(
     file: widget.file,
+    actions: [
+      if (_isReady && !_hasFailed && _hasPicture)
+        IconButton(
+          tooltip: context.l10n.turnFilm,
+          onPressed: () => setState(() => _turns = (_turns + 3) % 4),
+          icon: const Icon(Icons.rotate_90_degrees_ccw_rounded),
+        ),
+    ],
     bottomBar: _isReady && !_hasFailed
         ? SafeArea(top: false, child: _Controls(_player))
         : null,
@@ -109,9 +120,12 @@ class _MediaViewerState extends State<MediaViewer> {
         ? ColoredBox(
             color: Colors.black,
             child: Center(
-              child: AspectRatio(
-                aspectRatio: _player.value.aspectRatio,
-                child: VideoPlayer(_player),
+              child: RotatedBox(
+                quarterTurns: _turns,
+                child: AspectRatio(
+                  aspectRatio: _player.value.aspectRatio,
+                  child: VideoPlayer(_player),
+                ),
               ),
             ),
           )

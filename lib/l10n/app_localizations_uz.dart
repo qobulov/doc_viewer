@@ -932,4 +932,7 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get protectedNotYetDetail => 'Parolli ZIP ochiladi.';
+
+  @override
+  String get turnFilm => 'Burish';
 }

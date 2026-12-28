@@ -942,4 +942,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get protectedNotYetDetail => 'A ZIP with a password opens.';
+
+  @override
+  String get turnFilm => 'Turn';
 }

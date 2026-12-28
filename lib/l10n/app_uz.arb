@@ -278,5 +278,6 @@
   "fileOfType": "{type} fayl",
   "copiedLink": "Nusxa olindi: {link}",
   "protectedNotYet": "Parolli RAR va 7Z iPhone’da hozircha ochilmaydi",
-  "protectedNotYetDetail": "Parolli ZIP ochiladi."
+  "protectedNotYetDetail": "Parolli ZIP ochiladi.",
+  "turnFilm": "Burish"
 }

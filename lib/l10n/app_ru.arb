@@ -278,5 +278,6 @@
   "fileOfType": "Файл {type}",
   "copiedLink": "Скопировано: {link}",
   "protectedNotYet": "RAR и 7Z с паролем на iPhone пока не открываются",
-  "protectedNotYetDetail": "ZIP с паролем открывается."
+  "protectedNotYetDetail": "ZIP с паролем открывается.",
+  "turnFilm": "Повернуть"
 }

@@ -1773,6 +1773,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'A ZIP with a password opens.'**
   String get protectedNotYetDetail;
+
+  /// No description provided for @turnFilm.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn'**
+  String get turnFilm;
 }
 
 class _AppLocalizationsDelegate
