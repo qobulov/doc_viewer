@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
 
+import '../../shared/platform.dart';
 import 'picture_words.dart';
 
 /// One byte for each pixel.
@@ -19,6 +20,9 @@ const _minPixels = 250000;
 /// Reads the text of pictures on the Android side, without the network.
 abstract final class PictureText {
   static const _channel = MethodChannel('doc_viewer/text');
+
+  /// The reader is not in the iOS app yet.
+  static bool get isAvailable => !isIos;
 
   /// What is found in a photo without any text.
   static const _nothing = 40;

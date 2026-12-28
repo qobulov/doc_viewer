@@ -15,6 +15,7 @@ import '../file_manager/local_file.dart';
 import '../file_manager/recent_files.dart';
 import '../found_text/found_text_page.dart';
 import '../found_text/pdf_page_text.dart';
+import '../found_text/picture_text.dart';
 import '../found_text/scanned_page.dart';
 import '../pdf_markup/markup_layer.dart';
 import '../pdf_markup/markup_session.dart';
@@ -345,9 +346,13 @@ class _PdfDocumentViewerState extends State<PdfDocumentViewer>
     final name = '${_file.baseName} $number';
     final text = await textOfPage(page, path: _file.path, password: _password);
     if (!mounted) return;
-    text != null
-        ? await showFoundText(context, name: name, text: text)
-        : await showScannedPage(context, name: name, page: page);
+    if (text != null) {
+      return showFoundText(context, name: name, text: text);
+    }
+    if (!PictureText.isAvailable) {
+      return showMessage((l10n) => l10n.scannedNotYet);
+    }
+    await showScannedPage(context, name: name, page: page);
   }
 
   // --- Marking ---

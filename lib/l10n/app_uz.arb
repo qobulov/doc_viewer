@@ -152,7 +152,7 @@
   "categoryCertificates": "Sertifikatlar",
   "categoryOther": "Boshqa",
   "cannotPlay": "Bu faylni ijro etib boʻlmadi",
-  "cannotPlayDetail": "Android bu formatni bilmaydi yoki fayl buzilgan.",
+  "cannotPlayDetail": "Qurilma bu formatni bilmaydi yoki fayl buzilgan.",
   "tenBack": "10 soniya orqaga",
   "tenOn": "10 soniya oldinga",
   "pause": "Pauza",
@@ -276,5 +276,8 @@
   "notFavoriteAnyMore": "{name} sevimlilardan olib tashlandi",
   "noRecentIn": "{category}: oxirgi fayllar yoʻq",
   "fileOfType": "{type} fayl",
-  "copiedLink": "Nusxa olindi: {link}"
+  "copiedLink": "Nusxa olindi: {link}",
+  "archivesNotYet": "Arxivlar iPhone’da hozircha ochilmaydi",
+  "archivesNotYetDetail": "ZIP’ni Fayllar ilovasi ocha oladi: bu faylni oʻsha yerga saqlab, ustiga bosing.",
+  "scannedNotYet": "Bu sahifa rasm. Undagi matnni iPhone’da hozircha oʻqib boʻlmaydi."
 }

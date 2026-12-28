@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../../shared/app_folder.dart';
 import '../../shared/kept_values.dart';
 import 'local_file.dart';
 
@@ -104,10 +105,13 @@ class RecentFiles {
         for (final item in jsonDecode(await _index.readAsString()) as List)
           LocalFile(
             name: item['name'] as String,
-            path: item['path'] as String,
+            path: movedWithApp(item['path'] as String, _directory.path),
             size: item['size'] as int,
             page: item['page'] as int,
-            uri: item['uri'] as String?,
+            uri: switch (item['uri']) {
+              final String uri => movedWithApp(uri, _directory.path),
+              _ => null,
+            },
             modified: item['modified'] as int? ?? 0,
           ),
       ];

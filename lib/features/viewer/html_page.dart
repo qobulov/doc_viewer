@@ -5,8 +5,8 @@ import 'dart:isolate';
 
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
-import 'package:webview_flutter_android/webview_flutter_android.dart';
 
+import '../../shared/offline_page.dart';
 import 'text_lines.dart';
 
 // Not in the state: the isolate would try to take the web view along.
@@ -51,12 +51,7 @@ class _HtmlPageState extends State<HtmlPage> {
   }
 
   Future<void> _load() async {
-    final platform = _page.platform;
-    if (platform is AndroidWebViewController) {
-      // The page must not read other files of the device.
-      await platform.setAllowFileAccess(false);
-      await platform.setAllowContentAccess(false);
-    }
+    await _page.cutOff();
     await _page.setJavaScriptMode(JavaScriptMode.unrestricted);
     await _page.setNavigationDelegate(
       NavigationDelegate(
@@ -71,8 +66,8 @@ class _HtmlPageState extends State<HtmlPage> {
   }
 
   NavigationDecision _onLink(NavigationRequest request) {
-    // A place on the same page.
-    if (request.url.startsWith('about:blank')) {
+    // A place on the same page, or a page inside of it.
+    if (request.url.startsWith('about:')) {
       return NavigationDecision.navigate;
     }
     if (request.isMainFrame) widget.onLink(request.url);

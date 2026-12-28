@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/platform.dart';
 import '../archive/archive_viewer.dart';
 import '../book/book_viewer.dart';
 import '../certificate/certificate_viewer.dart';
@@ -65,6 +66,17 @@ class ViewerScreen extends StatelessWidget {
     FileCategory.text ||
     FileCategory.code => TextViewer(file: file, recent: recent),
     FileCategory.office => ProtectedOfficeViewer(file: file, show: _office),
+    // The reader is not in the iOS app yet.
+    FileCategory.archives when isIos => ViewerScaffold(
+      file: file,
+      hasFullScreen: false,
+      body: Builder(
+        builder: (context) => ViewerMessage(
+          title: context.l10n.archivesNotYet,
+          detail: context.l10n.archivesNotYetDetail,
+        ),
+      ),
+    ),
     FileCategory.archives => ArchiveViewer(
       file: file,
       openFile: (context, inner) => Navigator.push(

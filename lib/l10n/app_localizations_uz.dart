@@ -479,7 +479,7 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get cannotPlayDetail =>
-      'Android bu formatni bilmaydi yoki fayl buzilgan.';
+      'Qurilma bu formatni bilmaydi yoki fayl buzilgan.';
 
   @override
   String get tenBack => '10 soniya orqaga';
@@ -925,4 +925,15 @@ class AppLocalizationsUz extends AppLocalizations {
   String copiedLink(String link) {
     return 'Nusxa olindi: $link';
   }
+
+  @override
+  String get archivesNotYet => 'Arxivlar iPhone’da hozircha ochilmaydi';
+
+  @override
+  String get archivesNotYetDetail =>
+      'ZIP’ni Fayllar ilovasi ocha oladi: bu faylni oʻsha yerga saqlab, ustiga bosing.';
+
+  @override
+  String get scannedNotYet =>
+      'Bu sahifa rasm. Undagi matnni iPhone’da hozircha oʻqib boʻlmaydi.';
 }

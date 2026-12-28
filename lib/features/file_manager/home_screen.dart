@@ -119,6 +119,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await change();
       final folders = await widget.folders.savedFolders();
       if (mounted) setState(() => _folders = folders);
+      // On iOS the files in them can be read only now.
+      await _favorites?.refresh();
     } catch (error) {
       _showMessage((l10n) => l10n.cannotUpdateFolders('$error'));
     }

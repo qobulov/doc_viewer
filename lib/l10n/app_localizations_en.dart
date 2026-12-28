@@ -479,7 +479,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cannotPlayDetail =>
-      'Android does not know its format, or it is damaged.';
+      'This device does not know the format, or the file is damaged.';
 
   @override
   String get tenBack => '10 seconds back';
@@ -935,4 +935,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String copiedLink(String link) {
     return 'Copied: $link';
   }
+
+  @override
+  String get archivesNotYet => 'Archives do not open on the iPhone yet';
+
+  @override
+  String get archivesNotYetDetail =>
+      'The Files app can unpack a ZIP: save this file there and tap it.';
+
+  @override
+  String get scannedNotYet =>
+      'This page is a picture. Its text cannot be read on the iPhone yet.';
 }

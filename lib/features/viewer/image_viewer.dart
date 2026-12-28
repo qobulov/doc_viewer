@@ -62,11 +62,12 @@ class _ImageViewerState extends State<ImageViewer> {
     builder: (context, body) => ViewerScaffold(
       file: widget.file,
       actions: [
-        IconButton(
-          tooltip: context.l10n.getText,
-          onPressed: _readText,
-          icon: const Icon(Icons.document_scanner_rounded),
-        ),
+        if (PictureText.isAvailable)
+          IconButton(
+            tooltip: context.l10n.getText,
+            onPressed: _readText,
+            icon: const Icon(Icons.document_scanner_rounded),
+          ),
       ],
       modeBar: !_reader.isOn
           ? null
@@ -97,7 +98,7 @@ class _ImageViewerState extends State<ImageViewer> {
 
   Widget _picture(ImageProvider image) => PictureView(
     reader: _reader,
-    onLongPress: _readText,
+    onLongPress: PictureText.isAvailable ? _readText : null,
     picture: Image(
       image: ResizeImage(
         image,

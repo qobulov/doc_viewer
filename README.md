@@ -1,6 +1,7 @@
 # Doc Viewer
 
-Offline Android document viewer. No server, no login, no internet permission in release builds.
+Offline document viewer for Android, and for the iPhone in a first version ([below](#iphone-and-ipad)). No server, no login,
+no internet permission in release builds.
 
 Opens any file. Each type has its own icon (`file_icon.dart`), pictures have a thumbnail.
 
@@ -88,7 +89,7 @@ lib/
     ├── editing/            what all editors share: edit bar, field, undo, saving a copy
     ├── look/               look.dart knows the seasons and the holidays; the splash and the icon follow it
     ├── file_manager/       home and folder screens; FolderStore is the interface,
-    │                       SafFolderStore the Android implementation
+    │                       SafFolderStore the Android implementation, IosFolderStore the one of iOS
     ├── media/              video and sound
     ├── markdown/           markdown_reader.dart makes a flat list of blocks, markdown_view.dart shows it
     ├── office/             DOCX and PPTX (paragraph_text.dart changes the text), xlsx/ the sheets,
@@ -107,12 +108,29 @@ widgets read them with `context.l10n`. A new text needs all three languages, or 
 ## Saving never loses a file
 
 - A file on the device is written under another name first and then takes the place of the original; a document of
-  another app is kept as a copy until the new one is whole (`FileSaving.kt`). After an error the original is as it was
+  another app is kept as a copy until the new one is whole (`FileSaving.kt`, `FileSaving.swift`). After an error the original is as it was
   and the edited copy is in the recent files.
 - Replacing asks once more when another app has changed the original, and is not offered when the original is gone or
   the PDF has an electronic signature.
 - What is typed counts without "Done": another cell, saving and leaving take it into account (`EditDraft`).
 - A copy or a move that fails or is stopped leaves nothing under the final name.
+
+## iPhone and iPad
+
+The viewers and editors are the same code. `ios/Runner` answers the same channels as the Kotlin side: opening from other
+apps, saving, sharing, large pictures, folders. What is different there:
+
+- iOS shows no whole storage. The home screen has the folder of the app (Files → On My iPhone → Doc Viewer) and folders
+  the user picks, also from iCloud Drive (`PickedFolders.swift` keeps their bookmarks).
+- iOS has no internet permission to leave out, so `WebPages.swift` blocks everything an HTML page or a book tries to load.
+  New web views must call `cutOff()` before they load anything.
+- An update moves the files of the app to another path; `app_folder.dart` corrects the paths kept in lists.
+- One icon for the whole year: iOS shows a message each time an app changes it.
+- Not there yet: archives and text from pictures. Films play only in the formats of iOS (MP4, MOV; no MKV, WEBM, AVI).
+  Measured on an iPhone 15 Pro Max: 4K at 60 and 120 fps and 8K at 30 are smooth, 8K at 60 is not.
+
+For an own iPhone without the App Store: open `ios/Runner.xcworkspace` in Xcode, choose your name under Runner → Signing &
+Capabilities, then `flutter run --release`. With a free Apple ID the app works for 7 days until it is installed again.
 
 ## Text from pictures
 
@@ -133,4 +151,5 @@ off from the announced date. The launcher gets the new icon when the user leaves
 flutter test
 flutter run
 flutter build apk --release --target-platform android-arm64   # 51 MB, for current phones
+flutter build ios --release --no-codesign                     # only checks that it builds
 ```

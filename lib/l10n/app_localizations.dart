@@ -1015,7 +1015,7 @@ abstract class AppLocalizations {
   /// No description provided for @cannotPlayDetail.
   ///
   /// In en, this message translates to:
-  /// **'Android does not know its format, or it is damaged.'**
+  /// **'This device does not know the format, or the file is damaged.'**
   String get cannotPlayDetail;
 
   /// No description provided for @tenBack.
@@ -1761,6 +1761,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copied: {link}'**
   String copiedLink(String link);
+
+  /// No description provided for @archivesNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Archives do not open on the iPhone yet'**
+  String get archivesNotYet;
+
+  /// No description provided for @archivesNotYetDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'The Files app can unpack a ZIP: save this file there and tap it.'**
+  String get archivesNotYetDetail;
+
+  /// No description provided for @scannedNotYet.
+  ///
+  /// In en, this message translates to:
+  /// **'This page is a picture. Its text cannot be read on the iPhone yet.'**
+  String get scannedNotYet;
 }
 
 class _AppLocalizationsDelegate

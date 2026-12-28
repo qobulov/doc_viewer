@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../app/language_setting.dart';
 import '../../app/theme_setting.dart';
 import '../../l10n/l10n.dart';
+import '../../shared/platform.dart';
 import '../file_manager/folder_store.dart';
 import '../file_manager/local_file.dart';
 import '../file_manager/recent_files.dart';
@@ -189,8 +190,8 @@ class _SettingsPageState extends State<SettingsPage>
       _Group(
         title: l10n.files,
         children: [
-          // Old versions of Android have no such access.
-          if (_device.canAsk || _device.folders.isNotEmpty)
+          // Old versions of Android have no such access, and iOS has none.
+          if (!isIos && (_device.canAsk || _device.folders.isNotEmpty))
             ListTile(
               leading: const Icon(Icons.folder_open_rounded),
               title: Text(l10n.allFilesAccess),

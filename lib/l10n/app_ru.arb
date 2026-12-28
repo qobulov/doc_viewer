@@ -152,7 +152,7 @@
   "categoryCertificates": "Сертификаты",
   "categoryOther": "Другое",
   "cannotPlay": "Не удалось воспроизвести файл",
-  "cannotPlayDetail": "Android не знает этот формат, или файл повреждён.",
+  "cannotPlayDetail": "Устройство не знает этот формат, или файл повреждён.",
   "tenBack": "10 секунд назад",
   "tenOn": "10 секунд вперёд",
   "pause": "Пауза",
@@ -276,5 +276,8 @@
   "notFavoriteAnyMore": "{name}: убрано из избранного",
   "noRecentIn": "{category}: нет недавних файлов",
   "fileOfType": "Файл {type}",
-  "copiedLink": "Скопировано: {link}"
+  "copiedLink": "Скопировано: {link}",
+  "archivesNotYet": "Архивы на iPhone пока не открываются",
+  "archivesNotYetDetail": "ZIP умеет распаковывать приложение «Файлы»: сохраните файл туда и нажмите на него.",
+  "scannedNotYet": "Эта страница — картинка. Прочитать её текст на iPhone пока нельзя."
 }

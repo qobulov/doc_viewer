@@ -152,7 +152,7 @@
   "categoryCertificates": "Certificates",
   "categoryOther": "Other",
   "cannotPlay": "Cannot play this file",
-  "cannotPlayDetail": "Android does not know its format, or it is damaged.",
+  "cannotPlayDetail": "This device does not know the format, or the file is damaged.",
   "tenBack": "10 seconds back",
   "tenOn": "10 seconds on",
   "pause": "Pause",
@@ -507,5 +507,8 @@
         "type": "String"
       }
     }
-  }
+  },
+  "archivesNotYet": "Archives do not open on the iPhone yet",
+  "archivesNotYetDetail": "The Files app can unpack a ZIP: save this file there and tap it.",
+  "scannedNotYet": "This page is a picture. Its text cannot be read on the iPhone yet."
 }

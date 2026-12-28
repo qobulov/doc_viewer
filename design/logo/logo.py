@@ -249,6 +249,28 @@ def drawing(name):
     raise KeyError(name)
 
 
+def ios_svg(size):
+    """iOS shows a message each time an icon changes, so there it is one for the
+    whole year: the document with a dot for each season."""
+    dots = "".join(
+        f'<circle cx="{43.500 + i * 7}" cy="67" r="2.700" fill="{color}"/>'
+        for i, color in enumerate(["#4F8FD6", "#EE7FA6", "#F2B632", "#DD6A2C"])
+    )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="{size}" height="{size}">'
+        '<defs><linearGradient id="ios" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3A6EA8"/>'
+        '<stop offset="1" stop-color="#16305A"/></linearGradient></defs>'
+        '<rect x="18" y="18" width="72" height="72" fill="url(#ios)"/>'
+        f'{sheet("#B9D3EA", "#9CC3E6")}{dots}</svg>'
+    )
+
+
+def write_ios():
+    """Xcode makes the other sizes. An icon there may not be transparent."""
+    icon = render([ios_svg(1024)], 1024)[0].convert("RGB")
+    icon.save(APP / "ios/Runner/Assets.xcassets/AppIcon.appiconset/icon.png", optimize=True)
+
+
 def svg(name, size, flat=False):
     top, bottom = COLORS[name]
     back = (
@@ -354,3 +376,4 @@ if __name__ == "__main__":
     if "--preview" not in sys.argv:
         write(list(COLORS))
         write_styles(list(COLORS))
+        write_ios()

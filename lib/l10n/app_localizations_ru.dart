@@ -477,7 +477,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get cannotPlayDetail =>
-      'Android не знает этот формат, или файл повреждён.';
+      'Устройство не знает этот формат, или файл повреждён.';
 
   @override
   String get tenBack => '10 секунд назад';
@@ -952,4 +952,15 @@ class AppLocalizationsRu extends AppLocalizations {
   String copiedLink(String link) {
     return 'Скопировано: $link';
   }
+
+  @override
+  String get archivesNotYet => 'Архивы на iPhone пока не открываются';
+
+  @override
+  String get archivesNotYetDetail =>
+      'ZIP умеет распаковывать приложение «Файлы»: сохраните файл туда и нажмите на него.';
+
+  @override
+  String get scannedNotYet =>
+      'Эта страница — картинка. Прочитать её текст на iPhone пока нельзя.';
 }

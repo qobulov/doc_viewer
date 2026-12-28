@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
-import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 import '../../l10n/l10n.dart';
 import '../../shared/kept_values.dart';
+import '../../shared/offline_page.dart';
 import '../file_manager/local_file.dart';
 import '../viewer/viewer_message.dart';
 import '../viewer/viewer_scaffold.dart';
@@ -54,6 +54,7 @@ class _BookViewerState extends State<BookViewer> {
     Book? book;
     try {
       book = await readBook(widget.file.path);
+      await _page.cutOff();
       // A book needs no scripts.
       await _page.setJavaScriptMode(JavaScriptMode.disabled);
       await _page.setNavigationDelegate(
@@ -89,12 +90,7 @@ class _BookViewerState extends State<BookViewer> {
 
   Brightness get _themeBrightness => Theme.of(context).brightness;
 
-  Future<void> _zoom() async {
-    final platform = _page.platform;
-    if (platform is AndroidWebViewController) {
-      await platform.setTextZoom(_textSize);
-    }
-  }
+  Future<void> _zoom() => _page.setTextSize(_textSize);
 
   void _onScroll(ScrollPositionChange change) {
     if (_isLoading || !mounted) return;

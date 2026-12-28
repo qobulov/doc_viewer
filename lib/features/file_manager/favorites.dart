@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/app_folder.dart';
 import 'device_storage.dart';
 import 'folder_entry.dart';
 import 'local_file.dart';
@@ -172,7 +173,7 @@ class Favorites extends ChangeNotifier {
       _entries = [
         for (final item in jsonDecode(await index.readAsString()) as List)
           FolderEntry(
-            uri: item['uri'] as String,
+            uri: movedWithApp(item['uri'] as String, directory.path),
             name: item['name'] as String,
             isFolder: item['isFolder'] as bool,
             size: item['size'] as int,
