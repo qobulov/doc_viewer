@@ -7,7 +7,7 @@ import 'package:xml/xml.dart';
 
 import 'office_package.dart';
 import 'paragraph_text.dart';
-import 'pptx_colors.dart';
+import 'theme_colors.dart';
 import 'styled_text.dart';
 
 /// All sizes are in points.
@@ -158,7 +158,7 @@ class _SlideReader {
     _master = master == null ? null : _package.xml(master)?.rootElement;
     _layout = layout == null ? null : _package.xml(layout)?.rootElement;
     _slide = _package.xml(_part)!.rootElement;
-    _colors = PptxColors(
+    _colors = ThemeColors(
       theme == null ? null : _package.xml(theme)?.rootElement,
       _master?.child('clrMap'),
     );
@@ -171,7 +171,7 @@ class _SlideReader {
   XmlElement? _master;
   XmlElement? _layout;
   late final XmlElement _slide;
-  late final PptxColors _colors;
+  late final ThemeColors _colors;
   late final _numberOf = {
     for (final (index, paragraph) in paragraphsOf(_package.xml(_part)!).indexed)
       paragraph: index,

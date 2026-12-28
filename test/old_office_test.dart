@@ -20,6 +20,7 @@ void main() {
     DocRow() => [
       for (final cell in block.cells) cell.blocks.map(textOf).join('/'),
     ].join('|'),
+    DocBoxes() => block.boxes.expand((box) => box.blocks).map(textOf).join('|'),
   };
 
   test('DOC has the text, lists and tables of the DOCX', () async {

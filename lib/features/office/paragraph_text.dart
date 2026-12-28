@@ -334,6 +334,11 @@ Future<void> writeParagraphs({
     final paragraphs = paragraphsOf(package.change(part));
     for (final MapEntry(key: number, value: text) in changes.entries) {
       setParagraphText(paragraphs[number], text);
+      // A text box is there once more for Word 2007, with the old text.
+      for (final parent in paragraphs[number].ancestorElements) {
+        if (parent.name.local != 'AlternateContent') continue;
+        parent.child('Fallback')?.remove();
+      }
     }
   }
   await package.save(target);

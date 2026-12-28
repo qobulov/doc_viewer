@@ -1,13 +1,16 @@
 import 'dart:isolate';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:flutter/painting.dart';
 import 'package:xml/xml.dart';
 
+import 'docx_boxes.dart';
 import 'docx_numbering.dart';
 import 'office_package.dart';
 import 'paragraph_text.dart';
 import 'styled_text.dart';
+import 'theme_colors.dart';
 
 sealed class DocBlock {
   const DocBlock();
@@ -21,6 +24,12 @@ class DocParagraph extends DocBlock {
 
   /// In points.
   final double spaceAfter;
+
+  bool get isEmpty =>
+      images.isEmpty && text.marker.isEmpty && text.text.trim().isEmpty;
+
+  /// Of one line, in points.
+  double get lineHeight => (text.firstLook.size ?? 11) * 1.2 + spaceAfter;
 }
 
 /// One row of a table: long tables are shown row by row.
@@ -51,8 +60,69 @@ class DocImage {
   final double height;
 }
 
+/// Text boxes, each at its place. Together they stand in the text before the
+/// paragraph that they belong to.
+class DocBoxes extends DocBlock {
+  const DocBoxes(this.size, this.boxes);
+
+  /// In points.
+  final Size size;
+
+  /// Each covers those before it.
+  final List<DocBox> boxes;
+}
+
+class DocBox {
+  DocBox(PlacedBox box, this.place, this.blocks)
+    : fill = box.fill,
+      line = box.line,
+      lineWidth = box.lineWidth,
+      outline = box.outline,
+      padding = box.padding,
+      vertical = box.vertical;
+
+  /// In points.
+  final Rect place;
+  final List<DocBlock> blocks;
+  final Color? fill;
+  final Color? line;
+  final double lineWidth;
+  final String outline;
+  final EdgeInsets padding;
+
+  /// -1 at the top, 0 in the middle, 1 at the bottom.
+  final double vertical;
+}
+
+/// All paragraphs of a block, also those in its cells and boxes.
+Iterable<DocParagraph> paragraphsIn(DocBlock block) => switch (block) {
+  DocParagraph() => [block],
+  DocRow() => [
+    for (final cell in block.cells) ...cell.blocks.expand(paragraphsIn),
+  ],
+  DocBoxes() => [
+    for (final box in block.boxes) ...box.blocks.expand(paragraphsIn),
+  ],
+};
+
 Future<List<DocBlock>> readDocx(String path) =>
     Isolate.run(() async => _DocxReader(await OfficePackage.open(path)).read());
+
+/// Boxes of paragraphs without text between them.
+class _BoxGroup {
+  final boxes = <PlacedBox>[];
+
+  /// How far below the first paragraph the next one is, in points.
+  double down = 0;
+
+  void add(List<PlacedBox> added) =>
+      boxes.addAll(added.map((box) => box.movedDown(down)));
+
+  void clear() {
+    boxes.clear();
+    down = 0;
+  }
+}
 
 class _Style {
   const _Style(this.look, this.paragraph, this.numbering);
@@ -86,23 +156,78 @@ class _DocxReader {
   }
 
   List<DocBlock> read() {
-    final body = _package.xml(_main)!.rootElement.child('body');
-    return body == null ? [] : _blocks(body);
+    final body = _body;
+    return body == null ? [] : _blocks(body, width: _boxes.textWidth);
   }
 
-  List<DocBlock> _blocks(XmlElement parent) => [
-    for (final element in parent.childElements)
-      ...switch (element.name.local) {
-        'p' => [_paragraph(element)],
-        'tbl' => _table(element),
-        'sdt' => switch (element.child('sdtContent')) {
-          final content? => _blocks(content),
-          null => const <DocBlock>[],
-        },
-        'ins' || 'customXml' => _blocks(element),
-        _ => const <DocBlock>[],
-      },
-  ];
+  late final _body = _package.xml(_main)!.rootElement.child('body');
+  late final _boxes = DocxBoxes(_themeColors(), _body?.child('sectPr'));
+
+  ThemeColors _themeColors() {
+    final theme = _package.related(_main, 'theme');
+    return ThemeColors(
+      theme == null ? null : _package.xml(theme)?.rootElement,
+      null,
+    );
+  }
+
+  /// The [width] is that of the page, when the blocks stand on it.
+  List<DocBlock> _blocks(XmlElement parent, {double? width}) {
+    final blocks = <DocBlock>[];
+    final group = _BoxGroup();
+    void closeGroup() {
+      if (group.boxes.isNotEmpty) blocks.add(_boxesOf(group, width));
+      group.clear();
+    }
+
+    for (final element in parent.childElements) {
+      final name = element.name.local;
+      if (name != 'p') {
+        final inner = switch (name) {
+          'tbl' => _table(element),
+          'sdt' => switch (element.child('sdtContent')) {
+            final content? => _blocks(content, width: width),
+            null => const <DocBlock>[],
+          },
+          'ins' || 'customXml' => _blocks(element, width: width),
+          _ => const <DocBlock>[],
+        };
+        if (inner.isEmpty) continue;
+        closeGroup();
+        blocks.addAll(inner);
+        continue;
+      }
+      final paragraph = _paragraph(element);
+      group.add(_boxes.of(element));
+      if (group.boxes.isNotEmpty && paragraph.isEmpty) {
+        // Empty lines only make room for the boxes that float over them.
+        group.down += paragraph.lineHeight;
+        continue;
+      }
+      closeGroup();
+      blocks.add(paragraph);
+    }
+    closeGroup();
+    return blocks;
+  }
+
+  DocBoxes _boxesOf(_BoxGroup group, double? width) {
+    final boxes = group.boxes.indexed.toList()
+      ..sort((a, b) {
+        final byLevel = a.$2.level.compareTo(b.$2.level);
+        return byLevel != 0 ? byLevel : a.$1.compareTo(b.$1);
+      });
+    final all = boxes
+        .map((box) => box.$2.place)
+        .reduce((a, b) => a.expandToInclude(b));
+    final left = width == null ? all.left : min(0.0, all.left);
+    final right = max(width ?? 0, all.right);
+    final corner = Offset(left, all.top);
+    return DocBoxes(Size(right - left, all.height), [
+      for (final (_, box) in boxes)
+        DocBox(box, box.place.shift(-corner), _blocks(box.content)),
+    ]);
+  }
 
   // --- Styles ---
 
@@ -228,8 +353,8 @@ class _DocxReader {
 
   List<DocImage> _imagesIn(XmlElement paragraph) {
     final images = <DocImage>[];
-    for (final drawing in paragraph.descendantsNamed('drawing')) {
-      final id = drawing.descendantsNamed('blip').firstOrNull;
+    for (final drawing in ownElements(paragraph, const {'drawing'})) {
+      final id = ownElements(drawing, const {'blip'}).firstOrNull;
       final bytes = _package.bytes(_images[id?.attribute('embed')] ?? '');
       if (bytes == null) continue;
       final extent = drawing.descendantsNamed('extent').firstOrNull;

@@ -30,18 +30,10 @@ class DocxView extends StatefulWidget {
   State<DocxView> createState() => _DocxViewState();
 }
 
-Iterable<DocParagraph> _paragraphsIn(DocBlock block) => switch (block) {
-  DocParagraph() => [block],
-  DocRow() => [
-    for (final cell in block.cells)
-      for (final inner in cell.blocks) ..._paragraphsIn(inner),
-  ],
-};
-
 Future<List<String>> findInDocx(List<DocBlock> blocks, RegExp pattern) async =>
     [
       for (final block in blocks)
-        for (final paragraph in _paragraphsIn(block))
+        for (final paragraph in paragraphsIn(block))
           if (pattern.hasMatch(paragraph.text.text)) ?paragraph.text.id,
     ];
 
@@ -79,7 +71,7 @@ class _DocxViewState extends State<DocxView> {
     final id = widget.search.current;
     if (id == null) return 0;
     final index = widget.blocks.indexWhere(
-      (block) => _paragraphsIn(block).any((other) => other.text.id == id),
+      (block) => paragraphsIn(block).any((other) => other.text.id == id),
     );
     return index < 0 ? 0 : index;
   }
@@ -88,16 +80,17 @@ class _DocxViewState extends State<DocxView> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       _isPhone = constraints.maxWidth < 600;
-      return _page(context);
+      return _page(context, _textWidth(constraints.maxWidth));
     },
   );
 
-  Widget _page(BuildContext context) {
+  Widget _page(BuildContext context, double textWidth) {
     final colors = Theme.of(context).colorScheme;
+    final look = _Look(_scale, _zoom, _isNight, maxWidth: textWidth);
     final list = AnchoredList(
       key: _list,
       itemCount: widget.blocks.length,
-      itemBuilder: (_, index) => _block(widget.blocks[index]),
+      itemBuilder: (_, index) => _block(widget.blocks[index], look),
       start: _start,
       target: widget.search.current,
       padding: _isPhone
@@ -129,30 +122,151 @@ class _DocxViewState extends State<DocxView> {
     );
   }
 
-  Widget _block(DocBlock block) => switch (block) {
-    DocParagraph() => _paragraph(block),
-    DocRow() => _TableRow(row: block, buildBlock: _block, isNight: _isNight),
+  /// The space for text, where the page is [width] wide.
+  double _textWidth(double width) =>
+      min(width, _sheetWidth) - (_isPhone ? 32 : 96);
+
+  Widget _block(DocBlock block, _Look look) => switch (block) {
+    DocParagraph() => _paragraph(block, look),
+    DocRow() => _TableRow(
+      row: block,
+      buildBlock: (block) => _block(block, look),
+      isNight: look.isNight,
+    ),
+    DocBoxes() => _BoxesView(
+      block,
+      buildBlock: (block) => _block(block, _Look(1, 1, look.isNight)),
+      scale: look.scale,
+      // Wider than the screen only when it is zoomed.
+      maxWidth: look.maxWidth * _zoom,
+      isNight: look.isNight,
+    ),
   };
 
-  Widget _paragraph(DocParagraph block) {
+  Widget _paragraph(DocParagraph block, _Look look) {
     final text = ParagraphView(
       paragraph: block.text,
-      scale: _scale,
+      scale: look.scale,
       editing: widget.editing,
       search: widget.search,
-      isNight: _isNight,
+      isNight: look.isNight,
     );
     return Padding(
-      padding: EdgeInsets.only(bottom: block.spaceAfter * _zoom),
+      padding: EdgeInsets.only(bottom: block.spaceAfter * look.space),
       child: block.images.isEmpty
           ? text
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final image in block.images) _DocImageView(image, _scale),
+                for (final image in block.images)
+                  _DocImageView(image, look.scale),
                 if (block.text.text.isNotEmpty) text,
               ],
             ),
+    );
+  }
+}
+
+/// How large the blocks are drawn.
+class _Look {
+  const _Look(
+    this.scale,
+    this.space,
+    this.isNight, {
+    this.maxWidth = double.infinity,
+  });
+
+  /// Pixels for a point of text, and for one between paragraphs.
+  final double scale;
+  final double space;
+  final bool isNight;
+
+  /// For what cannot be broken into lines, without zoom.
+  final double maxWidth;
+}
+
+/// Text boxes as they lie on the page.
+class _BoxesView extends StatelessWidget {
+  const _BoxesView(
+    this.block, {
+    required this.buildBlock,
+    required this.scale,
+    required this.maxWidth,
+    required this.isNight,
+  });
+
+  final DocBoxes block;
+
+  /// For the text inside, in points.
+  final Widget Function(DocBlock) buildBlock;
+  final double scale;
+  final double maxWidth;
+  final bool isNight;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = block.size;
+    if (size.isEmpty) return const SizedBox();
+    final width = min(size.width * scale, maxWidth);
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 4 * scale),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: SizedBox(
+          width: width,
+          height: width / size.aspectRatio,
+          child: FittedBox(
+            fit: BoxFit.fill,
+            child: SizedBox.fromSize(
+              size: size,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [for (final box in block.boxes) _box(box)],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _box(DocBox box) => Positioned.fromRect(
+    rect: box.place,
+    child: DecoratedBox(
+      decoration: _decoration(box),
+      child: Padding(
+        padding: box.padding,
+        // Fonts differ from Word's: rather a line too low than a line missing.
+        child: OverflowBox(
+          alignment: Alignment(-1, box.vertical),
+          maxHeight: double.infinity,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [for (final block in box.blocks) buildBlock(block)],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Decoration _decoration(DocBox box) {
+    Color? shown(Color? color) =>
+        color == null ? null : pageColor(color, isNight: isNight);
+    final line = shown(box.line);
+    final side = line == null
+        ? BorderSide.none
+        : BorderSide(color: line, width: box.lineWidth);
+    return ShapeDecoration(
+      color: shown(box.fill),
+      shape: switch (box.outline) {
+        'ellipse' => OvalBorder(side: side),
+        'roundRect' => RoundedRectangleBorder(
+          side: side,
+          borderRadius: BorderRadius.circular(box.place.shortestSide / 6),
+        ),
+        _ => RoundedRectangleBorder(side: side),
+      },
     );
   }
 }

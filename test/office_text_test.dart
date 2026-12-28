@@ -23,11 +23,7 @@ List<String> runs(XmlElement paragraph) => [
 ];
 
 List<DocParagraph> paragraphs(List<DocBlock> blocks) => [
-  for (final block in blocks)
-    ...switch (block) {
-      DocParagraph() => [block],
-      DocRow() => [for (final cell in block.cells) ...paragraphs(cell.blocks)],
-    },
+  ...blocks.expand(paragraphsIn),
 ];
 
 Map<String, List<int>> parts(String path) => {

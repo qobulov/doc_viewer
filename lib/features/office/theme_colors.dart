@@ -4,10 +4,23 @@ import 'package:xml/xml.dart';
 import 'office_package.dart';
 import 'styled_text.dart';
 
-/// Turns the colors of a slide, which are often names from its theme, into
+/// The most common ones.
+const namedColors = {
+  'black': Color(0xFF000000),
+  'white': Color(0xFFFFFFFF),
+  'red': Color(0xFFFF0000),
+  'green': Color(0xFF008000),
+  'blue': Color(0xFF0000FF),
+  'yellow': Color(0xFFFFFF00),
+  'orange': Color(0xFFFFA500),
+  'gray': Color(0xFF808080),
+  'silver': Color(0xFFC0C0C0),
+};
+
+/// Turns the colors of a slide or of a text box, which are often names from its theme, into
 /// real ones.
-class PptxColors {
-  PptxColors(XmlElement? theme, XmlElement? map) {
+class ThemeColors {
+  ThemeColors(XmlElement? theme, XmlElement? map) {
     final scheme = theme?.path(['themeElements', 'clrScheme']);
     for (final entry in scheme?.childElements ?? const <XmlElement>[]) {
       final color = entry.childElements.firstOrNull;
@@ -30,6 +43,7 @@ class PptxColors {
     final name = element.attribute('val') ?? '';
     final color = switch (element.name.local) {
       'srgbClr' => parseHexColor(name),
+      'prstClr' => namedColors[name],
       'sysClr' => parseHexColor(element.attribute('lastClr')),
       'schemeClr' => _theme[_names[name] ?? name],
       _ => null,
