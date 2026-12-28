@@ -945,4 +945,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get turnFilm => 'Turn';
+
+  @override
+  String get speedCorrected =>
+      'The times in this film were wrong. It plays at the right speed now.';
 }

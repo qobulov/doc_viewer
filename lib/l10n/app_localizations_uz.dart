@@ -935,4 +935,8 @@ class AppLocalizationsUz extends AppLocalizations {
 
   @override
   String get turnFilm => 'Burish';
+
+  @override
+  String get speedCorrected =>
+      'Bu videoda tezlik xato yozilgan. Toʻgʻri tezlikda oʻynayapti.';
 }

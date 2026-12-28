@@ -11,19 +11,32 @@ import '../file_manager/file_icon.dart';
 import '../file_manager/local_file.dart';
 import '../viewer/viewer_message.dart';
 import '../viewer/viewer_scaffold.dart';
+import 'film_speed.dart';
 
 /// Plays video and sound with what the device can decode.
 class MediaViewer extends StatefulWidget {
-  const MediaViewer({super.key, required this.file});
+  const MediaViewer({
+    super.key,
+    required this.file,
+    this.correct = correctedFilm,
+  });
 
   final LocalFile file;
+
+  /// Gives a copy to play in place of a film with wrong times.
+  final Future<File?> Function(String path) correct;
 
   @override
   State<MediaViewer> createState() => _MediaViewerState();
 }
 
 class _MediaViewerState extends State<MediaViewer> {
-  late final _player = VideoPlayerController.file(File(widget.file.path));
+  /// Made by the time the film is ready.
+  late VideoPlayerController _player;
+  bool _hasPlayer = false;
+
+  /// Deleted with the viewer.
+  File? _corrected;
   static const _screen = MethodChannel('doc_viewer/screen');
 
   bool _isReady = false;
@@ -45,17 +58,37 @@ class _MediaViewerState extends State<MediaViewer> {
   @override
   void initState() {
     super.initState();
-    _player
-      ..addListener(_keepAwake)
-      ..addListener(_keepPlace);
     unawaited(_start());
   }
 
+  Future<void> _makePlayer() async {
+    if (widget.file.category == FileCategory.video) {
+      _corrected = await widget.correct(widget.file.path);
+    }
+    if (!mounted) return _removeCorrected();
+    _player = VideoPlayerController.file(_corrected ?? File(widget.file.path))
+      ..addListener(_keepAwake)
+      ..addListener(_keepPlace);
+    _hasPlayer = true;
+  }
+
+  void _removeCorrected() {
+    _corrected?.delete().ignore();
+    _corrected = null;
+  }
+
+  void _tellCorrected() =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.speedCorrected)));
+
   Future<void> _start() async {
     try {
+      await _makePlayer();
+      if (!mounted) return;
       await _player.initialize();
       if (!mounted) return;
       setState(() => _isReady = true);
+      if (_corrected != null) _tellCorrected();
       await _goBack();
       await _player.play();
     } catch (_) {
@@ -89,7 +122,8 @@ class _MediaViewerState extends State<MediaViewer> {
   @override
   void dispose() {
     _setAwake(false);
-    _player.dispose();
+    if (_hasPlayer) _player.dispose();
+    _removeCorrected();
     super.dispose();
   }
 

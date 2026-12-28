@@ -279,5 +279,6 @@
   "copiedLink": "Скопировано: {link}",
   "protectedNotYet": "RAR и 7Z с паролем на iPhone пока не открываются",
   "protectedNotYetDetail": "ZIP с паролем открывается.",
-  "turnFilm": "Повернуть"
+  "turnFilm": "Повернуть",
+  "speedCorrected": "В этом видео была указана неверная скорость. Теперь оно идёт с правильной."
 }

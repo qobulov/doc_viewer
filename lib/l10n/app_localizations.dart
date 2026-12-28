@@ -1779,6 +1779,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn'**
   String get turnFilm;
+
+  /// No description provided for @speedCorrected.
+  ///
+  /// In en, this message translates to:
+  /// **'The times in this film were wrong. It plays at the right speed now.'**
+  String get speedCorrected;
 }
 
 class _AppLocalizationsDelegate

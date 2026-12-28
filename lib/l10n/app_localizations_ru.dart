@@ -962,4 +962,8 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get turnFilm => 'Повернуть';
+
+  @override
+  String get speedCorrected =>
+      'В этом видео была указана неверная скорость. Теперь оно идёт с правильной.';
 }

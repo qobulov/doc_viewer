@@ -135,6 +135,12 @@ apps, saving, sharing, large pictures, folders. What is different there:
 For an own iPhone without the App Store: open `ios/Runner.xcworkspace` in Xcode, choose your name under Runner → Signing &
 Capabilities, then `flutter run --release`. With a free Apple ID the app works for 7 days until it is installed again.
 
+## Films with wrong times
+
+Some sites take only 30 pictures a second, so films of 60 are sent there with all times doubled: the picture runs at half
+its speed and leaves its sound behind. `film_speed.dart` compares the length of the sound with its times and, when the film
+is 2 to 4 times too slow, plays a copy with corrected times. Nothing is encoded again and the file itself stays as it is.
+
 ## Text from pictures
 
 `lib/features/found_text` and `TextRecognition.kt` read the text of a picture or a scanned PDF
