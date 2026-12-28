@@ -1,0 +1,5 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/back_navruz"/>
+    <foreground android:drawable="@drawable/logo_navruz"/>
+    <monochrome android:drawable="@drawable/logo_plain"/>
+</adaptive-icon>

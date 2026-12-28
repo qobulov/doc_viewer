@@ -1,0 +1,511 @@
+{
+  "@@locale": "en",
+  "theme": "Theme",
+  "themeDay": "Day",
+  "themeNight": "Night",
+  "asOnDevice": "As on the device",
+  "language": "Language",
+  "cancel": "Cancel",
+  "move": "Move",
+  "newFolder": "New folder",
+  "create": "Create",
+  "cannotCreateFolder": "Cannot create the folder",
+  "notReplaced": "Not replaced: the original is as it was, your edited copy is in Recent files",
+  "originalIsNewer": "The original has changed",
+  "originalIsNewerDetail": "It was changed after you opened it here. Replacing it deletes those changes.",
+  "replaceAnyway": "Replace anyway",
+  "unpackAll": "Unpack all",
+  "contents": "Contents",
+  "fileEmpty": "The file is empty",
+  "fileEmptyDetail": "It has 0 bytes. Maybe the download did not finish.",
+  "onlyStartShown": "The file is large: only the first 20 MB are shown.",
+  "pdfSigned": "This PDF has an electronic signature, which a change makes invalid. Only a copy can be saved.",
+  "delete": "Delete",
+  "rename": "Rename",
+  "share": "Share",
+  "copy": "Copy",
+  "save": "Save",
+  "done": "Done",
+  "notDone": "Not done",
+  "undo": "Undo",
+  "edit": "Edit",
+  "search": "Search",
+  "close": "Close",
+  "more": "More",
+  "open": "Open",
+  "clear": "Clear",
+  "saved": "Saved",
+  "password": "Password",
+  "wrongPassword": "Wrong password",
+  "enterPassword": "Enter the password",
+  "maybeDamaged": "It may be damaged.",
+  "protectedWithPassword": "It is protected with a password.",
+  "fileProtected": "This file is protected",
+  "cannotOpenFile": "Cannot open this file",
+  "cannotShareFile": "Cannot share this file",
+  "cannotShareFiles": "Cannot share these files",
+  "cannotSaveFile": "Cannot save this file",
+  "saveToPhone": "Save to phone",
+  "archiveProtected": "This archive is protected",
+  "archiveEmpty": "This archive is empty",
+  "cannotOpenArchive": "Cannot open this archive",
+  "cannotUnpack": "Cannot unpack this file",
+  "smallerText": "Smaller text",
+  "largerText": "Larger text",
+  "cannotOpenBook": "Cannot open this book",
+  "bookMaybeProtected": "It may be damaged or protected by the shop.",
+  "previousChapter": "Previous chapter",
+  "nextChapter": "Next chapter",
+  "unknownProtection": "It is protected in a way that the app does not know.",
+  "certificateProtected": "This certificate is protected",
+  "needsPassword": "It needs a password.",
+  "cannotOpenCertificate": "Cannot open this certificate",
+  "noCertificate": "There is no certificate in this file",
+  "hasPrivateKey": "There is a private key in this file",
+  "keyWarning": "It can sign for the owner. Do not send this file to others.",
+  "certificate": "Certificate",
+  "certificateNumber": "Certificate number",
+  "issuedBy": "Issued by",
+  "expired": "Expired",
+  "notValidYet": "Not valid yet",
+  "personName": "Name",
+  "personSurname": "Surname",
+  "personGivenName": "Given name",
+  "personSerial": "Serial number",
+  "personCountry": "Country",
+  "personCity": "City",
+  "personRegion": "Region",
+  "personAddress": "Address",
+  "personOrganization": "Organization",
+  "personDepartment": "Department",
+  "personPosition": "Position",
+  "personActivity": "Activity",
+  "personEmail": "Email",
+  "personInn": "User ID (INN)",
+  "personDomain": "Domain",
+  "organizationInn": "Organization INN",
+  "nextRight": "Next to the right",
+  "nextBelow": "Next below",
+  "letters": "Letters",
+  "shareCopy": "Share a copy",
+  "shareCopyDetail": "Send it to Telegram or another app",
+  "saveCopy": "Save a copy to the phone",
+  "saveCopyDetail": "Choose the folder and the name",
+  "replaceOriginal": "Replace the original",
+  "replaceOriginalDetail": "The old version is gone for good",
+  "discardTitle": "Discard the changes?",
+  "discardDetail": "They are not saved yet.",
+  "discard": "Discard",
+  "keepEditing": "Keep editing",
+  "cannotSaveChanges": "Cannot save the changes",
+  "copyInRecent": "The copy is in Recent files",
+  "originalReplaced": "The original is replaced",
+  "favorite": "Favorite",
+  "addFavorite": "Add to favorites",
+  "removeFavorite": "Remove from favorites",
+  "cannotChangeFavorites": "Cannot change the favorites",
+  "deleteFolderWarning": "Everything inside the folder is deleted too. This cannot be undone.",
+  "deleteWarning": "This cannot be undone.",
+  "sortName": "Name",
+  "sortDate": "Date",
+  "sortSize": "Size",
+  "sortType": "Type",
+  "enterName": "Enter a name",
+  "nameHasBadSigns": "A name cannot contain / \\ : * ? \" < > |",
+  "nameTaken": "This name is already used here",
+  "showAsList": "Show as list",
+  "showAsGrid": "Show as grid",
+  "sort": "Sort",
+  "clearSelection": "Clear selection",
+  "selectAll": "Select all",
+  "preparing": "Preparing",
+  "pasteHere": "Paste here",
+  "cannotReadFolder": "Cannot read this folder",
+  "cannotReadFolderDetail": "It may have been moved or deleted. Pull down to try again, or add the folder again on the home screen.",
+  "folderEmpty": "This folder is empty",
+  "nothingFound": "Nothing found",
+  "cannotOpenSettings": "Cannot open the settings",
+  "cannotReadRecent": "Cannot read the recent files",
+  "fileOptions": "File options",
+  "folderOptions": "Folder options",
+  "removeFromRecent": "Remove from recent",
+  "removeFromList": "Remove from this list",
+  "myFiles": "My Files",
+  "openFile": "Open file",
+  "continueTitle": "Continue",
+  "favorites": "Favorites",
+  "folders": "Folders",
+  "recentFiles": "Recent files",
+  "chooseFolderHint": "Choose a folder to browse. The app does not see the others.",
+  "showAllFiles": "Show all files on this device",
+  "showAllFilesDetail": "Turn on \"Allow access to manage all files\" on the next page. The app has no internet access, so nothing leaves the device.",
+  "addFolder": "Add folder",
+  "recentEmpty": "Files you open appear here",
+  "categoryBooks": "Books",
+  "categoryImages": "Images",
+  "categoryVideo": "Video",
+  "categoryAudio": "Audio",
+  "categoryText": "Text",
+  "categoryCode": "Code",
+  "categoryArchives": "Archives",
+  "categoryFonts": "Fonts",
+  "categoryCertificates": "Certificates",
+  "categoryOther": "Other",
+  "cannotPlay": "Cannot play this file",
+  "cannotPlayDetail": "Android does not know its format, or it is damaged.",
+  "tenBack": "10 seconds back",
+  "tenOn": "10 seconds on",
+  "pause": "Pause",
+  "play": "Play",
+  "speed": "Speed",
+  "picture": "Picture",
+  "chart": "Chart",
+  "officeMaybeProtected": "It may be damaged or protected with a password.",
+  "officeUnknownProtection": "It is damaged or protected in an unknown way.",
+  "documentProtected": "This document is protected",
+  "arrayFormula": "This array formula can only be changed in Excel",
+  "signatureMove": "Signature, drag to move",
+  "signatureRemove": "Remove signature",
+  "signatureNew": "Draw a new signature",
+  "dragResize": "Drag to resize",
+  "marker": "Marker",
+  "pen": "Pen",
+  "sign": "Sign",
+  "yourSignature": "Your signature",
+  "signatureHint": "Sign with your finger. The signature stays on this phone.",
+  "unknownFile": "A file of an unknown type",
+  "showsBytes": "The app has no page for this type, so it shows the bytes.",
+  "cannotShowFont": "Cannot show this font",
+  "cannotShowImage": "Cannot display this image",
+  "goToPage": "Go to page",
+  "go": "Go",
+  "pdfProtected": "This PDF is protected",
+  "pdfWouldBreak": "This page would be damaged, so it stays as it was",
+  "pdfTextInPicture": "This text is part of a picture and cannot be changed",
+  "pdfPageIsPicture": "This page is a picture without text",
+  "pdfTextUnreadable": "The text of this page cannot be read",
+  "pdfChangesForbidden": "The author does not allow changes to this PDF",
+  "changeText": "Change text",
+  "markAndSign": "Mark and sign",
+  "normalColors": "Normal colors",
+  "darkPages": "Dark pages",
+  "twoFingersHint": "Two fingers move the page",
+  "tapLineHint": "Tap a line to change it",
+  "typeInTextHint": "Type in the text",
+  "tapCellHint": "Tap a cell to change it",
+  "tapTextHint": "Tap a text to change it",
+  "cannotOpenPdf": "Cannot open this PDF",
+  "lossyCharacters": "This file has characters that cannot be saved again",
+  "showCode": "Show the code",
+  "showPage": "Show the page",
+  "tapPageHint": "Tap the page to see the buttons",
+  "fullScreen": "Full screen",
+  "leaveFullScreen": "Leave full screen",
+  "tapFileHint": "Tap a file to see it here",
+  "closeSearch": "Close search",
+  "previousMatch": "Previous match",
+  "nextMatch": "Next match",
+  "greetingNewYear": "Happy New Year!",
+  "greetingDefenders": "Happy Defenders of the Homeland Day!",
+  "greetingWomen": "Happy Women’s Day!",
+  "greetingNavruz": "Happy Navruz!",
+  "greetingMemory": "Day of Memory and Honor",
+  "greetingIndependence": "Happy Independence Day!",
+  "greetingTeachers": "Happy Teachers’ Day!",
+  "greetingConstitution": "Happy Constitution Day!",
+  "greetingRamadan": "Happy Eid al-Fitr!",
+  "greetingKurban": "Happy Eid al-Adha!",
+  "splashBy": "by",
+  "getText": "Get the text",
+  "foundText": "Text",
+  "readingText": "Reading the text…",
+  "noTextFound": "No text found",
+  "noTextFoundDetail": "Try a sharper or closer picture.",
+  "unsureText": "The picture is hard to read. Check the text.",
+  "textCopied": "Text copied",
+  "cannotReadText": "Cannot read the text",
+  "pdfCopyForbidden": "The author of this PDF does not allow copying",
+  "settings": "Settings",
+  "appearance": "Appearance",
+  "files": "Files",
+  "allFilesAccess": "Access to all files",
+  "accessIsOn": "Allowed",
+  "accessIsOff": "Not allowed. Tap to allow.",
+  "clearRecent": "Clear recent files",
+  "recentIsEmpty": "The list is empty",
+  "clearRecentTitle": "Clear recent files?",
+  "clearRecentDetail": "Your files on the device stay. Changed copies that you have not saved to the phone are deleted.",
+  "savedSignature": "Saved signature",
+  "signatureNone": "None. It is kept when you sign a PDF.",
+  "signatureDelete": "Tap to delete",
+  "deleteSignatureTitle": "Delete the saved signature?",
+  "deleteSignatureDetail": "You draw a new one the next time you sign. Signed documents do not change.",
+  "aboutApp": "About the app",
+  "worksOffline": "Works without the internet",
+  "worksOfflineDetail": "Your files do not leave the device.",
+  "version": "Version",
+  "author": "Author",
+  "selectTextHint": "Tap a word, or hold and drag",
+  "openAsText": "Open as text",
+  "fileCount": "{count, plural, one{1 file} other{{count} files}}",
+  "@fileCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "itemCount": "{count, plural, one{1 item} other{{count} items}}",
+  "@itemCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteItems": "Delete {count} items?",
+  "@deleteItems": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteNamed": "Delete \"{name}\"?",
+  "@deleteNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "daysLeft": "Not expired, {count} days left",
+  "@daysLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "selectedCount": "{count} selected",
+  "@selectedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "partNumber": "Part {number}",
+  "@partNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "chapterNumber": "Chapter {number}",
+  "@chapterNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "pageNumber": "Page {number}",
+  "@pageNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "lineNumber": "Line {number}",
+  "@lineNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "colorNumber": "Color {number}",
+  "@colorNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "pageOf": "Page {number} of {count}",
+  "@pageOf": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pageOfGo": "Page {number} of {count}, go to page",
+  "@pageOfGo": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "slideOf": "Slide {number} of {count}",
+  "@slideOf": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "opening": "Opening {name}",
+  "@opening": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cannotOpenNamed": "Cannot open {name}",
+  "@cannotOpenNamed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "renamingOf": "Renaming {number} of {count}",
+  "@renamingOf": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deletingOf": "Deleting {number} of {count}",
+  "@deletingOf": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "copyingOf": "Copying {number} of {count}",
+  "@copyingOf": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "renamingFailed": "Renaming failed: {names}",
+  "@renamingFailed": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "deletingFailed": "Deleting failed: {names}",
+  "@deletingFailed": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "movingOf": "Moving {number} of {count}",
+  "@movingOf": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "movingFailed": "Moving failed: {names}",
+  "@movingFailed": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "unpackedTo": "Unpacked to {folder}",
+  "@unpackedTo": {
+    "placeholders": {
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "copyingFailed": "Copying failed: {names}",
+  "@copyingFailed": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "cannotUpdateFolders": "Cannot update the folders: {error}",
+  "@cannotUpdateFolders": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "notFavoriteAnyMore": "{name} is not a favorite any more",
+  "@notFavoriteAnyMore": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "noRecentIn": "No recent files in {category}",
+  "@noRecentIn": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "fileOfType": "{type} file",
+  "@fileOfType": {
+    "placeholders": {
+      "type": {
+        "type": "String"
+      }
+    }
+  },
+  "copiedLink": "Copied: {link}",
+  "@copiedLink": {
+    "placeholders": {
+      "link": {
+        "type": "String"
+      }
+    }
+  }
+}

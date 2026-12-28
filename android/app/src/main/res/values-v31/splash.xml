@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by design/logo/logo.py. -->
+<resources>
+    <style name="Splash_winter" parent="LaunchTheme">
+        <item name="android:windowSplashScreenBackground">#284F81</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/logo_winter</item>
+    </style>
+    <style name="Splash_spring" parent="LaunchTheme">
+        <item name="android:windowSplashScreenBackground">#368065</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/logo_spring</item>
+    </style>
+    <style name="Splash_summer" parent="LaunchTheme">
+        <item name="android:windowSplashScreenBackground">#1C849B</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/logo_summer</item>
+    </style>
+    <style name="Splash_autumn" parent="LaunchTheme">
+        <item name="android:windowSplashScreenBackground">#974B26</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/logo_autumn</item>
+    </style>
+    <style name="Splash_new_year" parent="LaunchTheme">
+        <item name="android:windowSplashScreenBackground">#791B2B</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/logo_new_year</item>
+    </style>
+    <style name="Splash_women" parent="LaunchTheme">
+        <item name="android:windowSplashScreenBackground">#913F76</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/logo_women</item>
+    </style>
+    <style name="Splash_navruz" parent="LaunchTheme">
+        <item name="android:windowSplashScreenBackground">#46863A</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/logo_navruz</item>
+    </style>
+    <style name="Splash_hayit" parent="LaunchTheme">
+        <item name="android:windowSplashScreenBackground">#0E4F45</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/logo_hayit</item>
+    </style>
+    <style name="Splash_independence" parent="LaunchTheme">
+        <item name="android:windowSplashScreenBackground">#1B75AE</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/logo_independence</item>
+    </style>
+</resources>

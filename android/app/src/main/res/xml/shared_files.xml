@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="documents" path="." />
+    <!-- Files that are shared from their folder, also on a memory card. -->
+    <root-path name="device" path="." />
+</paths>
