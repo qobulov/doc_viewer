@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/app_icons.dart';
+import '../../shared/platform.dart';
 import 'favorites.dart';
 import 'file_icon.dart';
 import 'folder_entry.dart';
@@ -34,12 +36,14 @@ class EntryCollection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!isGrid) {
-      return ListView.builder(
+      return ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
         padding:
-            const EdgeInsets.symmetric(horizontal: 8) +
+            EdgeInsets.symmetric(horizontal: isIos ? 0 : 8) +
             EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
         itemCount: entries.length,
+        separatorBuilder: (_, _) =>
+            isIos ? const Divider(indent: 72) : const SizedBox.shrink(),
         itemBuilder: (context, index) => _listItem(context, entries[index]),
       );
     }
@@ -66,7 +70,7 @@ class EntryCollection extends StatelessWidget {
   bool _hasStar(FolderEntry entry) => isFavorite?.call(entry) ?? false;
 
   static Widget _star(BuildContext context) => Icon(
-    Icons.star_rounded,
+    AppIcons.star,
     size: 20,
     color: favoriteColor,
     semanticLabel: context.l10n.favorite,
@@ -75,7 +79,7 @@ class EntryCollection extends StatelessWidget {
   Widget _icon(BuildContext context, FolderEntry entry, double size) {
     if (_isSelected(entry)) {
       return Icon(
-        Icons.check_circle_rounded,
+        AppIcons.checkCircle,
         size: size,
         color: Theme.of(context).colorScheme.primary,
       );
@@ -96,8 +100,10 @@ class EntryCollection extends StatelessWidget {
       tileColor: _isOpen(entry)
           ? Theme.of(context).colorScheme.surfaceContainerHighest
           : null,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(isIos ? 0 : 16),
+      ),
+      contentPadding: EdgeInsets.symmetric(horizontal: isIos ? 16 : 12),
       leading: _icon(context, entry, 44),
       title: Text(entry.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: details.isEmpty ? null : Text(details),
@@ -118,6 +124,9 @@ class EntryCollection extends StatelessWidget {
             ? colors.secondaryContainer
             : _isOpen(entry)
             ? colors.surfaceContainerHighest
+            // Files stand on the page itself there.
+            : isIos
+            ? Colors.transparent
             : null,
         child: InkWell(
           onTap: () => onTap(entry),

@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:video_player/video_player.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/adaptive.dart';
+import '../../shared/app_icons.dart';
 import '../../shared/kept_values.dart';
 import '../file_manager/file_icon.dart';
 import '../file_manager/local_file.dart';
@@ -175,12 +177,13 @@ class _MediaViewerState extends State<MediaViewer> {
   @override
   Widget build(BuildContext context) => ViewerScaffold(
     file: widget.file,
+    hasOwnBar: true,
     actions: [
       if (_isReady && !_hasFailed && _hasPicture)
         IconButton(
           tooltip: context.l10n.turnFilm,
           onPressed: () => setState(() => _turns = (_turns + 3) % 4),
-          icon: const Icon(Icons.rotate_90_degrees_ccw_rounded),
+          icon: Icon(AppIcons.turn),
         ),
     ],
     bottomBar: _isReady && !_hasFailed
@@ -192,7 +195,7 @@ class _MediaViewerState extends State<MediaViewer> {
             detail: context.l10n.cannotPlayDetail,
           )
         : !_isReady
-        ? const Center(child: CircularProgressIndicator())
+        ? const Center(child: CircularProgressIndicator.adaptive())
         : _hasPicture
         ? ColoredBox(
             color: Colors.black,
@@ -245,7 +248,7 @@ class _Controls extends StatelessWidget {
               children: [
                 Text(_time(value.position)),
                 Expanded(
-                  child: Slider(
+                  child: Slider.adaptive(
                     max: length <= 0 ? 1 : length,
                     value: position.clamp(0, length <= 0 ? 1 : length),
                     label: _time(value.position),
@@ -265,7 +268,7 @@ class _Controls extends StatelessWidget {
                 IconButton(
                   tooltip: context.l10n.tenBack,
                   onPressed: () => player.seekTo(value.position - _step),
-                  icon: const Icon(Icons.replay_10_rounded),
+                  icon: Icon(AppIcons.back10),
                 ),
                 const SizedBox(width: 12),
                 IconButton.filled(
@@ -275,25 +278,26 @@ class _Controls extends StatelessWidget {
                   iconSize: 36,
                   onPressed: () => _playOrPause(value),
                   icon: Icon(
-                    value.isPlaying
-                        ? Icons.pause_rounded
-                        : Icons.play_arrow_rounded,
+                    value.isPlaying ? AppIcons.pause : AppIcons.playArrow,
                   ),
                 ),
                 const SizedBox(width: 12),
                 IconButton(
                   tooltip: context.l10n.tenOn,
                   onPressed: () => player.seekTo(value.position + _step),
-                  icon: const Icon(Icons.forward_10_rounded),
+                  icon: Icon(AppIcons.forward10),
                 ),
                 SizedBox(
                   width: 64,
-                  child: PopupMenuButton<double>(
+                  child: AppMenu(
                     tooltip: context.l10n.speed,
-                    onSelected: player.setPlaybackSpeed,
-                    itemBuilder: (_) => [
+                    actions: [
                       for (final speed in _speeds)
-                        PopupMenuItem(value: speed, child: Text('$speed×')),
+                        MenuAction(
+                          '$speed×',
+                          () => player.setPlaybackSpeed(speed),
+                          isChecked: speed == value.playbackSpeed,
+                        ),
                     ],
                     child: SizedBox(
                       height: 48,

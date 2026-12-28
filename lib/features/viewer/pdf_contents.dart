@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/app_icons.dart';
 
 typedef _Part = ({String title, PdfDest? dest, int depth});
 
@@ -40,7 +41,7 @@ Future<PdfDest?> askPdfPart(
         itemCount: parts.length + 1,
         itemBuilder: (context, index) => index == 0
             ? ListTile(
-                leading: const Icon(Icons.numbers_rounded),
+                leading: Icon(AppIcons.numbers),
                 title: Text(context.l10n.goToPage),
                 onTap: () {
                   Navigator.pop(context);

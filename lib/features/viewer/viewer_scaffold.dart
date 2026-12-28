@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/adaptive.dart';
+import '../../shared/app_icons.dart';
 import '../../shared/page_taps.dart';
 import '../../shared/panes.dart';
+import '../../shared/platform.dart';
 import '../../shared/share_files.dart';
 import '../file_manager/favorites.dart';
 import '../file_manager/local_file.dart';
@@ -21,6 +24,7 @@ class ViewerScaffold extends StatefulWidget {
     this.modeBar,
     this.onCloseMode,
     this.bottomBar,
+    this.hasOwnBar = false,
     this.hasFullScreen = true,
   });
 
@@ -36,6 +40,10 @@ class ViewerScaffold extends StatefulWidget {
   /// Completes when the mode is over or the user has decided to stay in it.
   final FutureOr<void> Function()? onCloseMode;
   final Widget? bottomBar;
+
+  /// It has a [bottomBar] all the time, maybe not yet: on iOS the actions stay
+  /// at the top then.
+  final bool hasOwnBar;
 
   /// False for lists, which are not read.
   final bool hasFullScreen;
@@ -133,6 +141,8 @@ class _ViewerScaffoldState extends State<ViewerScaffold>
     final isFull = Panes.maybeOf(context)?.isFull ?? false;
     // Editing and searching need their bars all the time.
     final hidesBars = isFull && widget.modeBar == null;
+    final bottomBar =
+        widget.bottomBar ?? (_hasToolbar(context) ? _toolbar(context) : null);
     return PopScope(
       canPop: widget.modeBar == null,
       onPopInvokedWithResult: (didPop, _) {
@@ -140,7 +150,7 @@ class _ViewerScaffoldState extends State<ViewerScaffold>
       },
       child: Scaffold(
         appBar: hidesBars ? null : widget.modeBar ?? _fileBar(context),
-        bottomNavigationBar: hidesBars ? null : widget.bottomBar,
+        bottomNavigationBar: hidesBars ? null : bottomBar,
         body: ClipRect(
           child: Stack(
             fit: StackFit.expand,
@@ -156,14 +166,13 @@ class _ViewerScaffoldState extends State<ViewerScaffold>
                   SafeArea(
                     bottom: false,
                     child: SizedBox(
-                      height: kToolbarHeight,
+                      height: barHeight,
                       child: _fileBar(context),
                     ),
                   ),
                   isTop: true,
                 ),
-                if (widget.bottomBar case final bar?)
-                  _overlay(bar, isTop: false),
+                if (bottomBar case final bar?) _overlay(bar, isTop: false),
               ],
             ],
           ),
@@ -180,7 +189,7 @@ class _ViewerScaffoldState extends State<ViewerScaffold>
       ? IconButton(
           tooltip: context.l10n.close,
           onPressed: () => Navigator.maybePop(context),
-          icon: const Icon(Icons.close_rounded),
+          icon: Icon(AppIcons.close),
         )
       : null;
 
@@ -190,13 +199,15 @@ class _ViewerScaffoldState extends State<ViewerScaffold>
     title: InkWell(
       onTap: widget.onTitleTap,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(
-          minHeight: 48,
-          minWidth: double.infinity,
+        constraints: BoxConstraints(
+          minHeight: isIos ? barHeight : 48,
+          minWidth: isIos ? 0 : double.infinity,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: isIos
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.start,
           children: [
             Text(
               widget.file.name,
@@ -209,12 +220,52 @@ class _ViewerScaffoldState extends State<ViewerScaffold>
         ),
       ),
     ),
-    actions: [
+    actions: _hasToolbar(context)
+        ? null
+        : [
+            ...widget.actions,
+            if (widget.hasFullScreen) ?_fullButton(context),
+            ..._fileActions(context),
+          ],
+  );
+
+  /// On an iPhone the actions are at the bottom, near the thumb.
+  bool _hasToolbar(BuildContext context) =>
+      isIos &&
+      !widget.hasOwnBar &&
+      widget.modeBar == null &&
+      MediaQuery.sizeOf(context).width < 600;
+
+  Widget _toolbar(BuildContext context) => BottomToolbar(
+    children: [
+      if (widget.file.path.isNotEmpty) _shareButton(context),
       ...widget.actions,
       if (widget.hasFullScreen) ?_fullButton(context),
-      ..._fileActions(context),
+      ?_favoriteButton(context),
     ],
   );
+
+  Widget _shareButton(BuildContext context) => IconButton(
+    tooltip: context.l10n.share,
+    onPressed: () => _share(context),
+    icon: Icon(AppIcons.share),
+  );
+
+  Widget? _favoriteButton(BuildContext context) {
+    final favorites = _favorites(context);
+    if (favorites == null) return null;
+    final isFavorite = favorites.entryOf(widget.file) != null;
+    return IconButton(
+      tooltip: favoriteLabel(context.l10n, isFavorite: isFavorite),
+      onPressed: () => toggleFavorite(context, widget.file),
+      icon: isFavorite
+          ? Icon(AppIcons.star, color: favoriteColor)
+          : Icon(AppIcons.starBorder),
+    );
+  }
+
+  Favorites? _favorites(BuildContext context) =>
+      Favorites.canHold(widget.file) ? FavoritesScope.maybeOf(context) : null;
 
   Widget? _fullButton(BuildContext context) {
     final panes = Panes.maybeOf(context);
@@ -224,55 +275,42 @@ class _ViewerScaffoldState extends State<ViewerScaffold>
           ? context.l10n.leaveFullScreen
           : context.l10n.fullScreen,
       onPressed: panes.isFull ? () => panes.state.setFull(false) : _enterFull,
-      icon: Icon(
-        panes.isFull ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
-      ),
+      icon: Icon(panes.isFull ? AppIcons.fullscreenExit : AppIcons.fullscreen),
     );
   }
 
   /// What can be done with any file; in a menu where the bar is short.
   List<Widget> _fileActions(BuildContext context) {
     final file = widget.file;
-    final favorites = Favorites.canHold(file)
-        ? FavoritesScope.maybeOf(context)
-        : null;
-    final isFavorite = favorites?.entryOf(file) != null;
-    final label = favoriteLabel(context.l10n, isFavorite: isFavorite);
+    final favorites = _favorites(context);
     if (file.path.isEmpty && favorites == null) return const [];
-    if (MediaQuery.sizeOf(context).width < 600) {
+    if (MediaQuery.sizeOf(context).width >= 600) {
       return [
-        PopupMenuButton<void>(
-          tooltip: context.l10n.more,
-          itemBuilder: (_) => [
-            if (favorites != null)
-              PopupMenuItem(
-                onTap: () => toggleFavorite(context, file),
-                child: Text(label),
-              ),
-            if (file.path.isNotEmpty)
-              PopupMenuItem(
-                onTap: () => _share(context),
-                child: Text(context.l10n.share),
-              ),
-          ],
-        ),
+        ?_favoriteButton(context),
+        if (file.path.isNotEmpty) _shareButton(context),
       ];
     }
     return [
-      if (favorites != null)
-        IconButton(
-          tooltip: label,
-          onPressed: () => toggleFavorite(context, file),
-          icon: isFavorite
-              ? const Icon(Icons.star_rounded, color: favoriteColor)
-              : const Icon(Icons.star_border_rounded),
-        ),
-      if (file.path.isNotEmpty)
-        IconButton(
-          tooltip: context.l10n.share,
-          onPressed: () => _share(context),
-          icon: const Icon(Icons.share_rounded),
-        ),
+      AppMenu(
+        tooltip: context.l10n.more,
+        actions: [
+          if (favorites != null)
+            MenuAction(
+              favoriteLabel(
+                context.l10n,
+                isFavorite: favorites.entryOf(file) != null,
+              ),
+              () => toggleFavorite(context, file),
+              iosIcon: AppIcons.starBorder,
+            ),
+          if (file.path.isNotEmpty)
+            MenuAction(
+              context.l10n.share,
+              () => _share(context),
+              iosIcon: AppIcons.share,
+            ),
+        ],
+      ),
     ];
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/app_icons.dart';
 import '../../shared/search_app_bar.dart';
 import '../editing/edit_bar.dart';
 import '../editing/edit_panel.dart';
@@ -204,12 +205,12 @@ class _OfficeViewerState<T extends Object> extends State<OfficeViewer<T>>
             IconButton(
               tooltip: context.l10n.edit,
               onPressed: _startEditing,
-              icon: const Icon(Icons.edit_rounded),
+              icon: Icon(AppIcons.edit),
             ),
           IconButton(
             tooltip: context.l10n.search,
             onPressed: () => setState(() => _isSearching = true),
-            icon: const Icon(Icons.search_rounded),
+            icon: Icon(AppIcons.search),
           ),
         ],
       ],
@@ -245,14 +246,14 @@ class _OfficeViewerState<T extends Object> extends State<OfficeViewer<T>>
   Widget _body() {
     if (_hasFailed) {
       return ViewerMessage(
-        icon: Icons.error_outline_rounded,
+        icon: AppIcons.errorOutline,
         title: context.l10n.cannotOpenFile,
         detail: context.l10n.officeMaybeProtected,
       );
     }
     final document = _document;
     if (document == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: CircularProgressIndicator.adaptive());
     }
     final editing = OfficeEditing(
       edits: _edits,

@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/adaptive.dart';
+import '../../shared/app_icons.dart';
 import '../../shared/kept_values.dart';
 import '../../shared/pdf_file.dart' show isSignedPdf;
 import '../../shared/search_app_bar.dart';
@@ -446,41 +448,38 @@ class _PdfDocumentViewerState extends State<PdfDocumentViewer>
         if (_isReady) ...[
           if (_contents.isNotEmpty && MediaQuery.sizeOf(context).width >= 600)
             _contentsButton(),
-          PopupMenuButton(
+          AppMenu(
             tooltip: context.l10n.edit,
-            icon: const Icon(Icons.edit_rounded),
-            onSelected: (start) => start(),
-            itemBuilder: (_) => [
-              _editItem(
+            icon: AppIcons.edit,
+            actions: [
+              MenuAction(
                 context.l10n.changeText,
-                Icons.text_fields_rounded,
                 _startText,
+                icon: AppIcons.textFields,
               ),
-              _editItem(
+              MenuAction(
                 context.l10n.markAndSign,
-                Icons.draw_rounded,
                 _startMarking,
+                icon: AppIcons.sign,
               ),
-              _editItem(
+              MenuAction(
                 context.l10n.getText,
-                Icons.document_scanner_rounded,
                 _showPageText,
+                icon: AppIcons.scanText,
               ),
             ],
           ),
           IconButton(
             tooltip: context.l10n.search,
             onPressed: () => setState(() => _isSearching = true),
-            icon: const Icon(Icons.search_rounded),
+            icon: Icon(AppIcons.search),
           ),
           IconButton(
             tooltip: _isNight
                 ? context.l10n.normalColors
                 : context.l10n.darkPages,
             onPressed: _toggleNight,
-            icon: Icon(
-              _isNight ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-            ),
+            icon: Icon(_isNight ? AppIcons.lightMode : AppIcons.darkMode),
           ),
         ],
       ],
@@ -488,7 +487,7 @@ class _PdfDocumentViewerState extends State<PdfDocumentViewer>
           ? _textBar(_text!)
           : markup != null
           ? PreferredSize(
-              preferredSize: const Size.fromHeight(kToolbarHeight),
+              preferredSize: Size.fromHeight(barHeight),
               child: ListenableBuilder(
                 listenable: markup,
                 builder: (context, _) => EditBar(
@@ -540,25 +539,12 @@ class _PdfDocumentViewerState extends State<PdfDocumentViewer>
   Widget _contentsButton() => IconButton(
     tooltip: context.l10n.contents,
     onPressed: _showContents,
-    icon: const Icon(Icons.toc_rounded),
-  );
-
-  PopupMenuItem<VoidCallback> _editItem(
-    String label,
-    IconData icon,
-    VoidCallback start,
-  ) => PopupMenuItem(
-    value: start,
-    child: ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon),
-      title: Text(label),
-    ),
+    icon: Icon(AppIcons.contents),
   );
 
   PreferredSizeWidget _textBar(PdfTextSession text) => PreferredSize(
     preferredSize: Size.fromHeight(
-      kToolbarHeight + (isSaving || text.isBusy ? 4 : 0),
+      barHeight + (isSaving || text.isBusy ? 4 : 0),
     ),
     child: ValueListenableBuilder(
       valueListenable: _draft,
@@ -633,7 +619,7 @@ class _PdfDocumentViewerState extends State<PdfDocumentViewer>
   ];
 
   Widget _loading(BuildContext _, int _, int? _) =>
-      const Center(child: CircularProgressIndicator());
+      const Center(child: CircularProgressIndicator.adaptive());
 
   Widget _failure(BuildContext _, Object error, StackTrace? _, _) =>
       ViewerMessage(

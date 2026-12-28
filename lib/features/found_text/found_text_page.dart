@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/app_icons.dart';
+import '../../shared/platform.dart';
 import '../../shared/panes.dart';
 import '../../shared/save_files.dart';
 import '../../shared/share_files.dart';
@@ -159,23 +161,30 @@ class _FoundTextPageState extends State<FoundTextPage>
           titleSpacing: 0,
           title: Text(context.l10n.foundText),
           actions: [
+            // On iOS nothing floats over the text.
+            if (isIos)
+              IconButton(
+                tooltip: context.l10n.copy,
+                onPressed: _copy,
+                icon: Icon(AppIcons.copy),
+              ),
             IconButton(
               tooltip: context.l10n.share,
               onPressed: _share,
-              icon: const Icon(Icons.share_rounded),
+              icon: Icon(AppIcons.share),
             ),
             IconButton(
               tooltip: context.l10n.saveToPhone,
               onPressed: _save,
-              icon: const Icon(Icons.save_alt_rounded),
+              icon: Icon(AppIcons.save),
             ),
           ],
         ),
-        floatingActionButton: isTyping
+        floatingActionButton: isTyping || isIos
             ? null
             : FloatingActionButton.extended(
                 onPressed: _copy,
-                icon: const Icon(Icons.copy_rounded),
+                icon: Icon(AppIcons.copy),
                 label: Text(context.l10n.copy),
               ),
         body: Column(
@@ -222,7 +231,7 @@ class _Hint extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          Icon(Icons.info_outline_rounded, color: colors.onSecondaryContainer),
+          Icon(AppIcons.infoOutline, color: colors.onSecondaryContainer),
           const SizedBox(width: 12),
           Expanded(
             child: Text(

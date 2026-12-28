@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../features/viewer/viewer_message.dart';
 import '../l10n/l10n.dart';
+import 'app_icons.dart';
 
 /// The files and the open document. On a wide screen they stand side by side,
 /// on a narrow one the document covers the files. Both have a navigator of
@@ -283,7 +284,7 @@ class _NoDocument extends StatelessWidget {
       ? const SizedBox.shrink()
       : Scaffold(
           body: ViewerMessage(
-            icon: Icons.touch_app_rounded,
+            icon: AppIcons.tapFile,
             title: context.l10n.tapFileHint,
           ),
         );

@@ -65,7 +65,7 @@ class _FontViewerState extends State<FontViewer> {
               detail: context.l10n.maybeDamaged,
             )
           : state.connectionState != ConnectionState.done
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: CircularProgressIndicator.adaptive())
           : ListView(
               padding: const EdgeInsets.all(20),
               children: [

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/app_icons.dart';
 import '../../shared/save_files.dart';
 import '../file_manager/file_icon.dart';
 import '../file_manager/local_file.dart';
@@ -174,7 +175,7 @@ class _Head extends StatelessWidget {
             const SizedBox(height: 16),
             FilledButton.tonalIcon(
               onPressed: () => _save(context),
-              icon: const Icon(Icons.save_alt_rounded),
+              icon: Icon(AppIcons.save),
               label: Text(context.l10n.saveToPhone),
             ),
           ],

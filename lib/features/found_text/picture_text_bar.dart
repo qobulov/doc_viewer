@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/adaptive.dart';
+import '../../shared/app_icons.dart';
 import 'found_text_page.dart';
 import 'picture_reader.dart';
 
@@ -22,9 +24,8 @@ class PictureTextBar extends StatelessWidget implements PreferredSizeWidget {
   static const _progressHeight = 4.0;
 
   @override
-  Size get preferredSize => Size.fromHeight(
-    kToolbarHeight + (reader.isReading ? _progressHeight : 0),
-  );
+  Size get preferredSize =>
+      Size.fromHeight(barHeight + (reader.isReading ? _progressHeight : 0));
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +54,7 @@ class PictureTextBar extends StatelessWidget implements PreferredSizeWidget {
           IconButton(
             tooltip: l10n.selectAll,
             onPressed: reader.selectAll,
-            icon: const Icon(Icons.select_all_rounded),
+            icon: Icon(AppIcons.selectAll),
           ),
           IconButton(
             tooltip: l10n.openAsText,
@@ -63,7 +64,7 @@ class PictureTextBar extends StatelessWidget implements PreferredSizeWidget {
               text: words.textOf(words.all),
               isUnsure: words.isUnsure,
             ),
-            icon: const Icon(Icons.edit_note_rounded),
+            icon: Icon(AppIcons.editText),
           ),
           const SizedBox(width: 4),
         ],

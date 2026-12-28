@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/adaptive.dart';
 
 /// A page between 1 and [pageCount]; null when cancelled.
 Future<int?> askPageNumber(BuildContext context, int pageCount) async {
-  final text = await showDialog<String>(
+  final text = await showAdaptiveDialog<String>(
     context: context,
     builder: (_) => _InputDialog(
       title: context.l10n.goToPage,
@@ -18,7 +19,7 @@ Future<int?> askPageNumber(BuildContext context, int pageCount) async {
 
 /// Null when cancelled.
 Future<String?> askPassword(BuildContext context, {required String title}) =>
-    showDialog<String>(
+    showAdaptiveDialog<String>(
       context: context,
       builder: (_) => _InputDialog(
         title: title,
@@ -59,24 +60,13 @@ class _InputDialogState extends State<_InputDialog> {
   void _submit() => Navigator.pop(context, _controller.text);
 
   @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.title),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        obscureText: widget.obscureText,
-        keyboardType: widget.keyboardType,
-        decoration: InputDecoration(labelText: widget.label),
-        onSubmitted: (_) => _submit(),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(context.l10n.cancel),
-        ),
-        FilledButton(onPressed: _submit, child: Text(widget.action)),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => InputDialog(
+    title: widget.title,
+    label: widget.label,
+    action: widget.action,
+    controller: _controller,
+    keyboardType: widget.keyboardType,
+    obscureText: widget.obscureText,
+    onSubmit: _submit,
+  );
 }

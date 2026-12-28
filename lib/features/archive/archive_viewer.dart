@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/app_icons.dart';
 import '../../shared/platform.dart';
 import '../file_manager/device_storage.dart';
 import '../file_manager/entry_views.dart';
@@ -245,7 +246,7 @@ class _ArchiveViewerState extends State<ArchiveViewer> {
                   : IconButton(
                       tooltip: context.l10n.unpackAll,
                       onPressed: _isUnpacking ? null : _unpackAll,
-                      icon: const Icon(Icons.unarchive_rounded),
+                      icon: Icon(AppIcons.unarchive),
                     ),
             ),
         ],
@@ -271,14 +272,14 @@ class _ArchiveViewerState extends State<ArchiveViewer> {
     }
     if (_isNotSupported) {
       return ViewerMessage(
-        icon: Icons.lock_outline_rounded,
+        icon: AppIcons.lockOutline,
         title: context.l10n.protectedNotYet,
         detail: context.l10n.protectedNotYetDetail,
       );
     }
     if (_isLocked) {
       return ViewerMessage(
-        icon: Icons.lock_outline_rounded,
+        icon: AppIcons.lockOutline,
         title: context.l10n.archiveProtected,
         action: FilledButton(
           onPressed: () {
@@ -290,10 +291,12 @@ class _ArchiveViewerState extends State<ArchiveViewer> {
       );
     }
     final tree = _tree;
-    if (tree == null) return const Center(child: CircularProgressIndicator());
+    if (tree == null) {
+      return const Center(child: CircularProgressIndicator.adaptive());
+    }
     if (tree.fileCount == 0) {
       return ViewerMessage(
-        icon: Icons.folder_open_rounded,
+        icon: AppIcons.folderOpen,
         title: context.l10n.archiveEmpty,
       );
     }

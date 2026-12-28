@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/app_icons.dart';
 import 'markup_session.dart';
 
 class MarkupToolbar extends StatelessWidget {
@@ -32,19 +33,19 @@ class MarkupToolbar extends StatelessWidget {
     final isSigning = session.placed != null;
     return [
       _ToolButton(
-        icon: Icons.border_color_rounded,
+        icon: AppIcons.marker,
         label: l10n.marker,
         isSelected: !isSigning && session.tool == MarkupTool.marker,
         onTap: () => session.selectTool(MarkupTool.marker),
       ),
       _ToolButton(
-        icon: Icons.edit_rounded,
+        icon: AppIcons.edit,
         label: l10n.pen,
         isSelected: !isSigning && session.tool == MarkupTool.pen,
         onTap: () => session.selectTool(MarkupTool.pen),
       ),
       _ToolButton(
-        icon: Icons.draw_rounded,
+        icon: AppIcons.sign,
         label: l10n.sign,
         isSelected: isSigning,
         onTap: onSign,

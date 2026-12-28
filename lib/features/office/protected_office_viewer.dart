@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/app_icons.dart';
 import '../file_manager/local_file.dart';
 import '../viewer/pdf_dialogs.dart';
 import '../viewer/viewer_message.dart';
@@ -110,9 +111,9 @@ class _ProtectedOfficeViewerState extends State<ProtectedOfficeViewer> {
               detail: context.l10n.officeUnknownProtection,
             )
           : _isProtected == null || _isWaiting
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: CircularProgressIndicator.adaptive())
           : ViewerMessage(
-              icon: Icons.lock_outline_rounded,
+              icon: AppIcons.lockOutline,
               title: context.l10n.documentProtected,
               action: FilledButton(
                 onPressed: _ask,

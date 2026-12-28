@@ -1,8 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/l10n.dart';
+import 'adaptive.dart';
+import 'app_icons.dart';
+import 'platform.dart';
 
 /// Takes the place of the app bar while searching.
 class SearchAppBar extends StatefulWidget implements PreferredSizeWidget {
@@ -29,7 +33,7 @@ class SearchAppBar extends StatefulWidget implements PreferredSizeWidget {
   final VoidCallback? onNext;
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => Size.fromHeight(barHeight);
 
   @override
   State<SearchAppBar> createState() => _SearchAppBarState();
@@ -56,11 +60,12 @@ class _SearchAppBarState extends State<SearchAppBar> {
 
   @override
   Widget build(BuildContext context) {
+    if (isIos) return _iosBar();
     return AppBar(
       leading: IconButton(
         tooltip: context.l10n.closeSearch,
         onPressed: widget.onClose,
-        icon: const Icon(Icons.arrow_back_rounded),
+        icon: Icon(AppIcons.arrowBack),
       ),
       titleSpacing: 0,
       title: TextField(
@@ -73,22 +78,48 @@ class _SearchAppBarState extends State<SearchAppBar> {
         ),
         onChanged: _onChanged,
       ),
-      actions: [
-        Text(widget.status),
-        const SizedBox(width: 8),
-        if (widget.onPrevious != null)
-          IconButton(
-            tooltip: context.l10n.previousMatch,
-            onPressed: widget.onPrevious,
-            icon: const Icon(Icons.keyboard_arrow_up_rounded),
-          ),
-        if (widget.onNext != null)
-          IconButton(
-            tooltip: context.l10n.nextMatch,
-            onPressed: widget.onNext,
-            icon: const Icon(Icons.keyboard_arrow_down_rounded),
-          ),
-      ],
+      actions: _results,
     );
   }
+
+  /// The field in a capsule with the word to leave beside it.
+  Widget _iosBar() => AppBar(
+    automaticallyImplyLeading: false,
+    titleSpacing: 16,
+    title: CupertinoSearchTextField(
+      controller: _text,
+      autofocus: widget.initialText.isEmpty,
+      placeholder: context.l10n.search,
+      style: Theme.of(context).textTheme.bodyLarge,
+      onChanged: _onChanged,
+    ),
+    actions: [
+      ..._results,
+      TextButton(
+        onPressed: widget.onClose,
+        child: Text(
+          context.l10n.cancel,
+          semanticsLabel: context.l10n.closeSearch,
+          style: const TextStyle(fontWeight: FontWeight.w400),
+        ),
+      ),
+    ],
+  );
+
+  List<Widget> get _results => [
+    Text(widget.status),
+    const SizedBox(width: 8),
+    if (widget.onPrevious != null)
+      IconButton(
+        tooltip: context.l10n.previousMatch,
+        onPressed: widget.onPrevious,
+        icon: Icon(AppIcons.keyboardArrowUp),
+      ),
+    if (widget.onNext != null)
+      IconButton(
+        tooltip: context.l10n.nextMatch,
+        onPressed: widget.onNext,
+        icon: Icon(AppIcons.keyboardArrowDown),
+      ),
+  ];
 }

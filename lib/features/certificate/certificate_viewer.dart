@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/app_icons.dart';
 import '../file_manager/folder_entry.dart' show formatDate;
 import '../file_manager/local_file.dart';
 import '../viewer/pdf_dialogs.dart';
@@ -72,7 +73,7 @@ class _CertificateViewerState extends State<CertificateViewer> {
   Widget _body() {
     if (_problem case final problem?) {
       return ViewerMessage(
-        icon: Icons.lock_outline_rounded,
+        icon: AppIcons.lockOutline,
         title: context.l10n.cannotOpenCertificate,
         detail: problem(context.l10n),
         action: FilledButton(
@@ -83,7 +84,7 @@ class _CertificateViewerState extends State<CertificateViewer> {
     }
     final content = _content;
     if (content == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: CircularProgressIndicator.adaptive());
     }
     return SelectionArea(
       child: ListView(
@@ -95,7 +96,7 @@ class _CertificateViewerState extends State<CertificateViewer> {
             ListTile(title: Text(context.l10n.noCertificate)),
           if (content.hasKey)
             ListTile(
-              leading: Icon(Icons.key_rounded),
+              leading: Icon(AppIcons.key),
               title: Text(context.l10n.hasPrivateKey),
               subtitle: Text(context.l10n.keyWarning),
             ),
@@ -178,11 +179,11 @@ class _Validity extends StatelessWidget {
     final now = DateTime.now();
     final colors = Theme.of(context).colorScheme;
     final (icon, color, state) = validTo == null || now.isAfter(validTo)
-        ? (Icons.cancel_rounded, colors.error, context.l10n.expired)
+        ? (AppIcons.cancel, colors.error, context.l10n.expired)
         : validFrom != null && now.isBefore(validFrom)
-        ? (Icons.schedule_rounded, colors.tertiary, context.l10n.notValidYet)
+        ? (AppIcons.schedule, colors.tertiary, context.l10n.notValidYet)
         : (
-            Icons.check_circle_rounded,
+            AppIcons.checkCircle,
             const Color(0xFF38894A),
             context.l10n.daysLeft(validTo.difference(now).inDays),
           );

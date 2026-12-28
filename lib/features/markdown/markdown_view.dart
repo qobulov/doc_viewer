@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
 import '../../shared/anchored_list.dart';
+import '../../shared/app_icons.dart';
 import 'markdown_reader.dart';
 
 /// A Markdown file as a page with headings, lists and tables.
@@ -123,8 +124,8 @@ class _Block extends StatelessWidget {
     final sign = switch (text.mark) {
       MdMark.checked || MdMark.unchecked => Icon(
         text.mark == MdMark.checked
-            ? Icons.check_box_rounded
-            : Icons.check_box_outline_blank_rounded,
+            ? AppIcons.checkBox
+            : AppIcons.checkBoxOutlineBlank,
         size: 20,
         color: colors.primary,
         semanticLabel: text.mark == MdMark.checked

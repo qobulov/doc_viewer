@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/adaptive.dart';
+import '../../shared/app_icons.dart';
 import '../../shared/panes.dart';
+import '../../shared/platform.dart';
 import '../../shared/search_app_bar.dart';
 import '../../shared/share_files.dart';
 import '../viewer/viewer_message.dart';
@@ -328,8 +331,8 @@ class _FolderScreenState extends State<FolderScreen>
         },
         child: Scaffold(
           appBar: _appBar(),
-          body: RefreshIndicator(onRefresh: _load, child: _body()),
-          bottomNavigationBar: _session.toCopy.isEmpty ? null : _pasteBar(),
+          body: RefreshIndicator.adaptive(onRefresh: _load, child: _body()),
+          bottomNavigationBar: _bottomBar(),
         ),
       ),
     );
@@ -376,119 +379,152 @@ class _FolderScreenState extends State<FolderScreen>
     );
   }
 
+  VoidCallback? get _onAddFolder =>
+      _progress == null && _entries != null ? _addFolder : null;
+
   AppBar _folderBar() => AppBar(
     title: Text(widget.folder.name),
     bottom: _progressLine,
     actions: [
-      IconButton(
-        tooltip: context.l10n.newFolder,
-        onPressed: _progress == null && _entries != null ? _addFolder : null,
-        icon: const Icon(Icons.create_new_folder_rounded),
-      ),
+      if (!isIos)
+        IconButton(
+          tooltip: context.l10n.newFolder,
+          onPressed: _onAddFolder,
+          icon: Icon(AppIcons.newFolder),
+        ),
       IconButton(
         tooltip: context.l10n.search,
         onPressed: () => setState(() => _isSearching = true),
-        icon: const Icon(Icons.search_rounded),
+        icon: Icon(AppIcons.search),
       ),
-      IconButton(
-        tooltip: _session.isGrid
-            ? context.l10n.showAsList
-            : context.l10n.showAsGrid,
-        onPressed: _session.toggleGrid,
-        icon: Icon(
-          _session.isGrid ? Icons.view_list_rounded : Icons.grid_view_rounded,
+      if (!isIos)
+        IconButton(
+          tooltip: _gridLabel,
+          onPressed: _session.toggleGrid,
+          icon: Icon(_gridIcon),
         ),
-      ),
-      PopupMenuButton<SortField>(
-        tooltip: context.l10n.sort,
-        icon: const Icon(Icons.sort_rounded),
-        onSelected: _session.sortBy,
-        itemBuilder: (_) => [
-          for (final field in SortField.values)
-            PopupMenuItem(
-              value: field,
-              child: Row(
-                children: [
-                  Expanded(child: Text(field.labelIn(context.l10n))),
-                  if (field == _session.sortField)
-                    Icon(
-                      _session.descending
-                          ? Icons.arrow_downward_rounded
-                          : Icons.arrow_upward_rounded,
-                      size: 18,
-                    ),
-                ],
-              ),
+      if (isIos)
+        AppMenu(
+          tooltip: context.l10n.more,
+          icon: AppIcons.options,
+          actions: [
+            MenuAction(
+              context.l10n.newFolder,
+              _onAddFolder,
+              icon: AppIcons.newFolder,
             ),
-        ],
-      ),
+            MenuAction(_gridLabel, _session.toggleGrid, icon: _gridIcon),
+            ..._sortActions,
+          ],
+        )
+      else
+        AppMenu(
+          tooltip: context.l10n.sort,
+          icon: AppIcons.sort,
+          actions: _sortActions,
+        ),
     ],
   );
 
+  String get _gridLabel =>
+      _session.isGrid ? context.l10n.showAsList : context.l10n.showAsGrid;
+
+  IconData get _gridIcon =>
+      _session.isGrid ? AppIcons.viewList : AppIcons.gridView;
+
+  List<MenuAction> get _sortActions => [
+    for (final field in SortField.values)
+      MenuAction(
+        field.labelIn(context.l10n),
+        () => _session.sortBy(field),
+        isChecked: field == _session.sortField,
+        startsGroup: field == SortField.values.first,
+        mark: field != _session.sortField
+            ? null
+            : _session.descending
+            ? AppIcons.arrowDownward
+            : AppIcons.arrowUpward,
+      ),
+  ];
+
+  // --- Selected files ---
+
   AppBar _selectionBar() {
-    final onPressed = _progress == null;
+    final count = context.l10n.selectedCount(_selected.length);
     return AppBar(
-      backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+      backgroundColor: isIos
+          ? null
+          : Theme.of(context).colorScheme.secondaryContainer,
       leading: IconButton(
         tooltip: context.l10n.clearSelection,
         onPressed: () => setState(_selected.clear),
-        icon: const Icon(Icons.close_rounded),
+        icon: Icon(AppIcons.close),
       ),
       // Six buttons leave little space on a phone.
       titleSpacing: 0,
-      title: Text(
-        '${_selected.length}',
-        semanticsLabel: context.l10n.selectedCount(_selected.length),
-      ),
+      title: Text(isIos ? count : '${_selected.length}', semanticsLabel: count),
       bottom: _progressLine,
-      actions: [
-        IconButton(
-          tooltip: context.l10n.selectAll,
-          onPressed: () => setState(
-            () => _selected.addAll(_entriesToShow().map((entry) => entry.uri)),
-          ),
-          icon: const Icon(Icons.select_all_rounded),
-        ),
-        IconButton(
-          tooltip: context.l10n.copy,
-          onPressed: onPressed ? _startCopy : null,
-          icon: const Icon(Icons.copy_rounded),
-        ),
-        IconButton(
-          tooltip: context.l10n.move,
-          onPressed: onPressed ? () => _startCopy(isMove: true) : null,
-          icon: const Icon(Icons.drive_file_move_rounded),
-        ),
-        if (_selectedEntries.every((entry) => !entry.isFolder))
-          IconButton(
-            tooltip: context.l10n.share,
-            onPressed: onPressed ? _share : null,
-            icon: const Icon(Icons.share_rounded),
-          ),
-        IconButton(
-          tooltip: context.l10n.delete,
-          onPressed: onPressed ? _delete : null,
-          icon: const Icon(Icons.delete_rounded),
-        ),
-        PopupMenuButton<void>(
-          tooltip: context.l10n.more,
-          itemBuilder: (_) => [
-            if (_selected.length == 1)
-              PopupMenuItem(
-                enabled: onPressed,
-                onTap: _rename,
-                child: Text(context.l10n.rename),
-              ),
-            PopupMenuItem(
-              onTap: _toggleFavorites,
-              child: Text(
-                favoriteLabel(context.l10n, isFavorite: _areFavorites),
-              ),
-            ),
-          ],
-        ),
-      ],
+      actions: [_selectAllButton(), if (!isIos) ..._selectionActions()],
     );
+  }
+
+  Widget _selectAllButton() => IconButton(
+    tooltip: context.l10n.selectAll,
+    onPressed: () => setState(
+      () => _selected.addAll(_entriesToShow().map((entry) => entry.uri)),
+    ),
+    icon: Icon(AppIcons.selectAll),
+  );
+
+  /// At the top on Android, at the bottom on iOS.
+  List<Widget> _selectionActions() {
+    final isIdle = _progress == null;
+    return [
+      IconButton(
+        tooltip: context.l10n.copy,
+        onPressed: isIdle ? _startCopy : null,
+        icon: Icon(AppIcons.copy),
+      ),
+      IconButton(
+        tooltip: context.l10n.move,
+        onPressed: isIdle ? () => _startCopy(isMove: true) : null,
+        icon: Icon(AppIcons.move),
+      ),
+      if (_selectedEntries.every((entry) => !entry.isFolder))
+        IconButton(
+          tooltip: context.l10n.share,
+          onPressed: isIdle ? _share : null,
+          icon: Icon(AppIcons.share),
+        ),
+      IconButton(
+        tooltip: context.l10n.delete,
+        onPressed: isIdle ? _delete : null,
+        icon: Icon(AppIcons.delete),
+      ),
+      AppMenu(
+        tooltip: context.l10n.more,
+        actions: [
+          if (_selected.length == 1)
+            MenuAction(
+              context.l10n.rename,
+              isIdle ? _rename : null,
+              iosIcon: AppIcons.edit,
+            ),
+          MenuAction(
+            favoriteLabel(context.l10n, isFavorite: _areFavorites),
+            _toggleFavorites,
+            iosIcon: AppIcons.starBorder,
+          ),
+        ],
+      ),
+    ];
+  }
+
+  Widget? _bottomBar() {
+    if (isIos && _selected.isNotEmpty) {
+      return BottomToolbar(children: _selectionActions());
+    }
+    return _session.toCopy.isEmpty ? null : _pasteBar();
   }
 
   Widget _pasteBar() {
@@ -512,7 +548,7 @@ class _FolderScreenState extends State<FolderScreen>
           const SizedBox(width: 8),
           FilledButton.icon(
             onPressed: _progress == null && _entries != null ? _paste : null,
-            icon: const Icon(Icons.paste_rounded),
+            icon: Icon(AppIcons.paste),
             label: Text(context.l10n.pasteHere, maxLines: 1),
           ),
         ],
@@ -531,12 +567,12 @@ class _FolderScreenState extends State<FolderScreen>
     }
     final entries = _entries;
     if (entries == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: CircularProgressIndicator.adaptive());
     }
     if (entries.isEmpty) {
       return _ScrollableMessage(
         ViewerMessage(
-          icon: Icons.folder_open_rounded,
+          icon: AppIcons.folderOpen,
           title: context.l10n.folderEmpty,
         ),
       );
@@ -545,7 +581,7 @@ class _FolderScreenState extends State<FolderScreen>
     if (shown.isEmpty) {
       return _ScrollableMessage(
         ViewerMessage(
-          icon: Icons.search_off_rounded,
+          icon: AppIcons.searchOff,
           title: context.l10n.nothingFound,
         ),
       );

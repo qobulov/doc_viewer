@@ -27,6 +27,9 @@ and books get dark too (`pageColor`); pictures and slides keep their own colors.
 
 - On a wide screen (840 dp and more) the files stand on the left and the open document on the right (`shared/panes.dart`);
   on a narrow one the document covers the files. Turning the device keeps both. Another file asks first about unsaved changes.
+- iOS has its own look on the same colors: `appTheme` (sizes, bars), `shared/adaptive.dart` (menus, questions, bottom
+  toolbar), `shared/app_icons.dart` (Apple's icons), `shared/grouped_list.dart` (rows on a card). A new button takes its
+  icon from `AppIcons` and a new menu is an `AppMenu`, so that both systems get theirs.
 - Word pages, Markdown and plain text stand in a column of about 760 dp; code uses the whole width.
 - Files and folders with a star stand in "Favorites" on the home screen (`favorites.dart`). They are links to the originals;
   only a file from another app, which has no original that stays, is copied into the app until its star is taken away.

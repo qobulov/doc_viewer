@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 
+import '../../shared/app_icons.dart';
+
 /// Shown in place of a document that cannot be displayed.
 class ViewerMessage extends StatelessWidget {
   const ViewerMessage({
     super.key,
-    this.icon = Icons.error_outline_rounded,
+    this.icon,
     required this.title,
     this.detail = '',
     this.action,
   });
 
-  final IconData icon;
+  /// A warning when it is null.
+  final IconData? icon;
   final String title;
   final String detail;
   final Widget? action;
@@ -23,7 +26,11 @@ class ViewerMessage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 64, color: Theme.of(context).colorScheme.outline),
+            Icon(
+              icon ?? AppIcons.errorOutline,
+              size: 64,
+              color: Theme.of(context).colorScheme.outline,
+            ),
             const SizedBox(height: 16),
             Text(
               title,

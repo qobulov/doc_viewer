@@ -166,7 +166,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Open file'));
+      await tester.tap(find.byTooltip('Open file'));
       await tester.pumpAndSettle();
     }
 

@@ -2,7 +2,9 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../shared/app_icons.dart';
 import '../../shared/device_picture.dart';
+import '../../shared/platform.dart';
 import 'folder_entry.dart';
 import 'local_file.dart';
 
@@ -277,21 +279,22 @@ class _SheetPainter extends CustomPainter {
 }
 
 class FolderIcon extends StatelessWidget {
-  const FolderIcon({
-    super.key,
-    this.glyph = Icons.folder_rounded,
-    this.size = 44,
-  });
+  const FolderIcon({super.key, this.glyph, this.size = 44});
 
-  final IconData glyph;
+  /// A folder when it is null.
+  final IconData? glyph;
   final double size;
 
   @override
-  Widget build(BuildContext context) => Icon(
-    glyph,
-    size: size,
-    color: Theme.of(context).brightness == Brightness.light
-        ? const Color(0xFFD9A441)
-        : const Color(0xFFC9994A),
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: Icon(
+      glyph ?? AppIcons.folder,
+      // The glyphs of Apple fill their square.
+      size: isIos ? size * 0.8 : size,
+      color: Theme.of(context).brightness == Brightness.light
+          ? const Color(0xFFD9A441)
+          : const Color(0xFFC9994A),
+    ),
   );
 }

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../l10n/l10n.dart';
 import '../../shared/anchored_list.dart';
+import '../../shared/app_icons.dart';
 import '../../shared/search_app_bar.dart';
 import '../editing/edit_bar.dart';
 import '../editing/edit_panel.dart';
@@ -337,13 +338,13 @@ class _TextViewerState extends State<TextViewer> with SavesEdits {
             IconButton(
               tooltip: _isPage ? context.l10n.showCode : context.l10n.showPage,
               onPressed: () => setState(() => _isPage = !_isPage),
-              icon: Icon(_isPage ? Icons.code_rounded : Icons.web_rounded),
+              icon: Icon(_isPage ? AppIcons.code : AppIcons.web),
             ),
           if (!_isCut)
             IconButton(
               tooltip: context.l10n.edit,
               onPressed: _startEditing,
-              icon: const Icon(Icons.edit_rounded),
+              icon: Icon(AppIcons.edit),
             ),
           IconButton(
             tooltip: context.l10n.search,
@@ -352,7 +353,7 @@ class _TextViewerState extends State<TextViewer> with SavesEdits {
               // The search is in the code.
               _isPage = false;
             }),
-            icon: const Icon(Icons.search_rounded),
+            icon: Icon(AppIcons.search),
           ),
         ],
       ],
@@ -379,7 +380,9 @@ class _TextViewerState extends State<TextViewer> with SavesEdits {
       return ViewerMessage(title: context.l10n.cannotOpenFile);
     }
     final lines = _lines;
-    if (lines == null) return const Center(child: CircularProgressIndicator());
+    if (lines == null) {
+      return const Center(child: CircularProgressIndicator.adaptive());
+    }
     if (_isPage) {
       return HtmlPage(
         key: ValueKey(_file.path),

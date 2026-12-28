@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/adaptive.dart';
 import 'mark.dart';
 import 'signature.dart';
 
@@ -51,9 +52,9 @@ class _SignaturePadState extends State<_SignaturePad> {
           ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
-            child: FilledButton(
+            child: BarButton(
+              label: context.l10n.done,
               onPressed: _lines.isEmpty ? null : _finish,
-              child: Text(context.l10n.done),
             ),
           ),
         ],

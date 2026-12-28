@@ -54,6 +54,7 @@ dependencies:
   crypto: ^3.0.8
   intl: any
   webview_flutter_wkwebview: ^3.27.2
+  cupertino_icons: ^1.0.9
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/adaptive.dart';
+import '../../shared/app_icons.dart';
 
 /// The bar at the top while a document is being changed.
 class EditBar extends StatelessWidget implements PreferredSizeWidget {
@@ -27,7 +29,7 @@ class EditBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Size get preferredSize =>
-      Size.fromHeight(kToolbarHeight + (isSaving ? _progressHeight : 0));
+      Size.fromHeight(barHeight + (isSaving ? _progressHeight : 0));
 
   @override
   Widget build(BuildContext context) {
@@ -49,12 +51,12 @@ class EditBar extends StatelessWidget implements PreferredSizeWidget {
         IconButton(
           tooltip: context.l10n.undo,
           onPressed: isSaving ? null : onUndo,
-          icon: const Icon(Icons.undo_rounded),
+          icon: Icon(AppIcons.undo),
         ),
         const SizedBox(width: 4),
-        FilledButton(
+        BarButton(
+          label: context.l10n.save,
           onPressed: isSaving ? null : onSave,
-          child: Text(context.l10n.save),
         ),
         const SizedBox(width: 12),
       ],

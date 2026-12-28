@@ -1,10 +1,14 @@
 import 'dart:math';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/language_setting.dart';
+import '../../app/theme.dart';
 import '../../app/theme_setting.dart';
 import '../../l10n/l10n.dart';
+import '../../shared/adaptive.dart';
+import '../../shared/app_icons.dart';
 import '../../shared/platform.dart';
 import '../file_manager/folder_store.dart';
 import '../file_manager/local_file.dart';
@@ -88,20 +92,22 @@ class _SettingsPageState extends State<SettingsPage>
 
   Future<void> _clearRecent() async {
     final l10n = context.l10n;
-    final isSure = await _confirm(
+    final isSure = await confirm(
+      context,
       title: l10n.clearRecentTitle,
       detail: l10n.clearRecentDetail,
-      action: l10n.clear,
+      yes: l10n.clear,
     );
     if (isSure) await _run(widget.recent.clear);
   }
 
   Future<void> _deleteSignature() async {
     final l10n = context.l10n;
-    final isSure = await _confirm(
+    final isSure = await confirm(
+      context,
       title: l10n.deleteSignatureTitle,
       detail: l10n.deleteSignatureDetail,
-      action: l10n.delete,
+      yes: l10n.delete,
     );
     if (isSure) await _run(widget.signatures.delete);
   }
@@ -118,33 +124,13 @@ class _SettingsPageState extends State<SettingsPage>
     await _load();
   }
 
-  Future<bool> _confirm({
-    required String title,
-    required String detail,
-    required String action,
-  }) async =>
-      await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(title),
-          content: Text(detail),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(context.l10n.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(action),
-            ),
-          ],
-        ),
-      ) ??
-      false;
-
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(context.l10n.settings)),
+    backgroundColor: _background(context),
+    appBar: AppBar(
+      title: Text(context.l10n.settings),
+      backgroundColor: _background(context),
+    ),
     body: SafeArea(
       bottom: false,
       child: LayoutBuilder(
@@ -159,6 +145,9 @@ class _SettingsPageState extends State<SettingsPage>
     ),
   );
 
+  static Color? _background(BuildContext context) =>
+      isIos ? Theme.of(context).colorScheme.groupedPage : null;
+
   List<Widget> _groups(BuildContext context) {
     final l10n = context.l10n;
     final theme = ThemeSettingScope.of(context);
@@ -168,7 +157,8 @@ class _SettingsPageState extends State<SettingsPage>
         title: l10n.appearance,
         children: [
           _ChoiceTile(
-            icon: Icons.palette_rounded,
+            icon: AppIcons.palette,
+            iosColor: const Color(0xFF6B62B8),
             title: l10n.theme,
             choices: [
               (ThemeMode.light, l10n.themeDay),
@@ -179,7 +169,8 @@ class _SettingsPageState extends State<SettingsPage>
             onChosen: theme.choose,
           ),
           _ChoiceTile(
-            icon: Icons.translate_rounded,
+            icon: AppIcons.translate,
+            iosColor: const Color(0xFF2F78B7),
             title: l10n.language,
             choices: [..._languages, (null, l10n.asOnDevice)],
             selected: language.value,
@@ -192,27 +183,25 @@ class _SettingsPageState extends State<SettingsPage>
         children: [
           // Old versions of Android have no such access, and iOS has none.
           if (!isIos && (_device.canAsk || _device.folders.isNotEmpty))
-            ListTile(
-              leading: const Icon(Icons.folder_open_rounded),
-              title: Text(l10n.allFilesAccess),
-              subtitle: Text(
-                _device.canAsk ? l10n.accessIsOff : l10n.accessIsOn,
-              ),
+            _Row(
+              icon: AppIcons.folderOpen,
+              title: l10n.allFilesAccess,
+              detail: _device.canAsk ? l10n.accessIsOff : l10n.accessIsOn,
               onTap: _askForAccess,
             ),
-          ListTile(
-            leading: const Icon(Icons.history_rounded),
-            title: Text(l10n.clearRecent),
-            subtitle: Text(_recentLabel(l10n)),
+          _Row(
+            icon: AppIcons.history,
+            iosColor: const Color(0xFFC8762F),
+            title: l10n.clearRecent,
+            detail: _recentLabel(l10n),
             enabled: _recent.isNotEmpty,
             onTap: _clearRecent,
           ),
-          ListTile(
-            leading: const Icon(Icons.draw_rounded),
-            title: Text(l10n.savedSignature),
-            subtitle: Text(
-              _hasSignature ? l10n.signatureDelete : l10n.signatureNone,
-            ),
+          _Row(
+            icon: AppIcons.sign,
+            iosColor: const Color(0xFF3F8F5F),
+            title: l10n.savedSignature,
+            detail: _hasSignature ? l10n.signatureDelete : l10n.signatureNone,
             enabled: _hasSignature,
             onTap: _deleteSignature,
           ),
@@ -221,20 +210,22 @@ class _SettingsPageState extends State<SettingsPage>
       _Group(
         title: l10n.aboutApp,
         children: [
-          ListTile(
-            leading: const Icon(Icons.wifi_off_rounded),
-            title: Text(l10n.worksOffline),
-            subtitle: Text(l10n.worksOfflineDetail),
+          _Row(
+            icon: AppIcons.wifiOff,
+            iosColor: const Color(0xFF2F6F73),
+            title: l10n.worksOffline,
+            detail: l10n.worksOfflineDetail,
           ),
-          ListTile(
-            leading: const Icon(Icons.person_rounded),
-            title: Text(l10n.author),
-            subtitle: const Text(author),
+          _Row(
+            icon: AppIcons.person,
+            iosColor: const Color(0xFF9A5B7B),
+            title: l10n.author,
+            detail: author,
           ),
-          ListTile(
-            leading: const Icon(Icons.info_rounded),
-            title: Text(l10n.version),
-            subtitle: const Text('$appName $appVersion'),
+          _Row(
+            icon: AppIcons.info,
+            title: l10n.version,
+            detail: '$appName $appVersion',
           ),
         ],
       ),
@@ -257,6 +248,26 @@ class _Group extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    if (isIos) {
+      return CupertinoListSection.insetGrouped(
+        margin: EdgeInsets.zero,
+        backgroundColor: Colors.transparent,
+        separatorColor: colors.outlineVariant,
+        additionalDividerMargin: 30,
+        decoration: BoxDecoration(
+          color: colors.groupedCard,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        header: Text(
+          title,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+        children: children,
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -264,13 +275,11 @@ class _Group extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
           child: Text(
             title,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: theme.colorScheme.primary,
-            ),
+            style: theme.textTheme.titleSmall?.copyWith(color: colors.primary),
           ),
         ),
         Material(
-          color: theme.colorScheme.surfaceContainer,
+          color: colors.surfaceContainer,
           borderRadius: BorderRadius.circular(20),
           clipBehavior: Clip.antiAlias,
           child: Column(children: children),
@@ -280,10 +289,73 @@ class _Group extends StatelessWidget {
   }
 }
 
+class _Row extends StatelessWidget {
+  const _Row({
+    required this.icon,
+    required this.title,
+    required this.detail,
+    this.iosColor = const Color(0xFF7A8285),
+    this.trailing,
+    this.enabled = true,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String detail;
+
+  /// Behind the icon on iOS.
+  final Color iosColor;
+  final Widget? trailing;
+  final bool enabled;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => isIos
+      ? _ios(context)
+      : ListTile(
+          leading: Icon(icon),
+          title: Text(title),
+          subtitle: Text(detail),
+          trailing: trailing,
+          enabled: enabled,
+          onTap: onTap,
+        );
+
+  Widget _ios(BuildContext context) {
+    final theme = Theme.of(context);
+    return Opacity(
+      opacity: enabled ? 1 : 0.45,
+      child: CupertinoListTile.notched(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+        leading: DecoratedBox(
+          decoration: BoxDecoration(
+            color: iosColor,
+            borderRadius: BorderRadius.circular(7),
+          ),
+          child: Center(child: Icon(icon, size: 18, color: Colors.white)),
+        ),
+        title: Text(title, style: theme.textTheme.bodyLarge),
+        subtitle: Text(
+          detail,
+          maxLines: 2,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        trailing: trailing,
+        backgroundColorActivated: theme.highlightColor,
+        onTap: enabled ? onTap : null,
+      ),
+    );
+  }
+}
+
 /// Shows what is chosen; a tap opens the other choices.
 class _ChoiceTile<T> extends StatelessWidget {
   const _ChoiceTile({
     required this.icon,
+    required this.iosColor,
     required this.title,
     required this.choices,
     required this.selected,
@@ -291,6 +363,7 @@ class _ChoiceTile<T> extends StatelessWidget {
   });
 
   final IconData icon;
+  final Color iosColor;
   final String title;
   final List<(T, String)> choices;
   final T selected;
@@ -308,9 +381,7 @@ class _ChoiceTile<T> extends StatelessWidget {
               contentPadding: const EdgeInsets.symmetric(horizontal: 24),
               title: Text(label),
               selected: value == selected,
-              trailing: value == selected
-                  ? const Icon(Icons.check_rounded)
-                  : null,
+              trailing: value == selected ? Icon(AppIcons.check) : null,
               onTap: () => Navigator.pop(context, (value,)),
             ),
         ],
@@ -320,11 +391,27 @@ class _ChoiceTile<T> extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => ListTile(
-    leading: Icon(icon),
-    title: Text(title),
-    subtitle: Text(choices.firstWhere((choice) => choice.$1 == selected).$2),
-    trailing: const Icon(Icons.unfold_more_rounded),
-    onTap: () => _choose(context),
+  Widget build(BuildContext context) => isIos
+      ? AppMenu(
+          tooltip: title,
+          actions: [
+            for (final (value, label) in choices)
+              MenuAction(
+                label,
+                () => onChosen(value),
+                isChecked: value == selected,
+              ),
+          ],
+          child: _row(),
+        )
+      : _row(onTap: () => _choose(context));
+
+  Widget _row({VoidCallback? onTap}) => _Row(
+    icon: icon,
+    iosColor: iosColor,
+    title: title,
+    detail: choices.firstWhere((choice) => choice.$1 == selected).$2,
+    trailing: Icon(AppIcons.choices, size: isIos ? 16 : null),
+    onTap: onTap,
   );
 }

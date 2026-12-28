@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/app_icons.dart';
 import '../../shared/kept_values.dart';
 import '../../shared/offline_page.dart';
 import '../file_manager/local_file.dart';
@@ -195,6 +196,7 @@ class _BookViewerState extends State<BookViewer> {
     final book = _book;
     return ViewerScaffold(
       file: widget.file,
+      hasOwnBar: true,
       actions: [
         if (book != null) ...[
           IconButton(
@@ -216,7 +218,7 @@ class _BookViewerState extends State<BookViewer> {
               detail: context.l10n.bookMaybeProtected,
             )
           : book == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: CircularProgressIndicator.adaptive())
           : WebViewWidget(controller: _page),
     );
   }
@@ -228,12 +230,12 @@ class _BookViewerState extends State<BookViewer> {
         IconButton(
           tooltip: context.l10n.previousChapter,
           onPressed: _chapter == 0 ? null : () => _goTo(_chapter - 1),
-          icon: const Icon(Icons.chevron_left_rounded),
+          icon: Icon(AppIcons.chevronLeft),
         ),
         Expanded(
           child: TextButton.icon(
             onPressed: _showContents,
-            icon: const Icon(Icons.toc_rounded),
+            icon: Icon(AppIcons.contents),
             label: Text(
               '${_titleOf(_chapter)} · ${_chapter + 1} / '
               '${book.chapters.length}',
@@ -247,7 +249,7 @@ class _BookViewerState extends State<BookViewer> {
           onPressed: _chapter == book.chapters.length - 1
               ? null
               : () => _goTo(_chapter + 1),
-          icon: const Icon(Icons.chevron_right_rounded),
+          icon: Icon(AppIcons.chevronRight),
         ),
       ],
     ),

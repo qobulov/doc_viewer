@@ -1,7 +1,13 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../../app/theme.dart';
 import '../../l10n/l10n.dart';
+import '../../shared/adaptive.dart';
+import '../../shared/app_icons.dart';
+import '../../shared/grouped_list.dart';
 import '../../shared/panes.dart';
+import '../../shared/platform.dart';
 import '../../shared/save_files.dart';
 import '../../shared/share_files.dart';
 import '../settings/settings_page.dart';
@@ -274,26 +280,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _toggleFilter(FileCategory category) =>
       setState(() => _filter = _filter == category ? null : category);
 
-  Widget _menuFor(LocalFile file) => PopupMenuButton<void>(
+  Widget _menuFor(LocalFile file) => AppMenu(
     tooltip: context.l10n.fileOptions,
-    itemBuilder: (_) => [
-      PopupMenuItem(
-        onTap: () => toggleFavorite(context, file),
-        child: Text(
-          favoriteLabel(
-            context.l10n,
-            isFavorite: FavoritesScope.of(context).entryOf(file) != null,
-          ),
+    actions: [
+      MenuAction(
+        favoriteLabel(
+          context.l10n,
+          isFavorite: FavoritesScope.of(context).entryOf(file) != null,
         ),
+        () => toggleFavorite(context, file),
+        iosIcon: AppIcons.starBorder,
       ),
-      PopupMenuItem(onTap: () => _share(file), child: Text(context.l10n.share)),
-      PopupMenuItem(
-        onTap: () => _saveToPhone(file),
-        child: Text(context.l10n.saveToPhone),
+      MenuAction(
+        context.l10n.share,
+        () => _share(file),
+        iosIcon: AppIcons.share,
       ),
-      PopupMenuItem(
-        onTap: () => _changeRecent(() => widget.recent.remove(file)),
-        child: Text(context.l10n.removeFromRecent),
+      MenuAction(
+        context.l10n.saveToPhone,
+        () => _saveToPhone(file),
+        iosIcon: AppIcons.save,
+      ),
+      MenuAction(
+        context.l10n.removeFromRecent,
+        () => _changeRecent(() => widget.recent.remove(file)),
+        iosIcon: AppIcons.close,
+        startsGroup: true,
       ),
     ],
   );
@@ -312,6 +324,21 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    final body = SafeArea(
+      // The large title of iOS knows how high the bar of the clock is.
+      top: !isIos,
+      bottom: false,
+      child: LayoutBuilder(
+        builder: (context, constraints) =>
+            _content(ContinueRow.countFor(constraints.maxWidth - 32)),
+      ),
+    );
+    if (isIos) {
+      return Scaffold(
+        backgroundColor: Theme.of(context).colorScheme.groupedPage,
+        body: body,
+      );
+    }
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 72,
@@ -324,7 +351,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           IconButton(
             tooltip: context.l10n.settings,
             onPressed: _openSettings,
-            icon: const Icon(Icons.settings_rounded),
+            icon: Icon(AppIcons.settings),
           ),
           const SizedBox(width: 8),
         ],
@@ -335,20 +362,45 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 child: LinearProgressIndicator(),
               ),
       ),
-      body: SafeArea(
-        bottom: false,
-        child: LayoutBuilder(
-          builder: (context, constraints) =>
-              _content(ContinueRow.countFor(constraints.maxWidth - 32)),
-        ),
-      ),
+      body: body,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _isOpening ? null : _pickAndShow,
-        icon: const Icon(Icons.add_rounded),
+        icon: Icon(AppIcons.add),
         label: Text(context.l10n.openFile),
       ),
     );
   }
+
+  /// The large title that becomes small when the list is scrolled.
+  Widget _iosBar() => CupertinoSliverNavigationBar(
+    largeTitle: Text(context.l10n.myFiles),
+    border: null,
+    transitionBetweenRoutes: false,
+    padding: const EdgeInsetsDirectional.only(start: 16, end: 8),
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (_isOpening)
+          SizedBox.square(
+            dimension: barHeight,
+            child: const CupertinoActivityIndicator(),
+          )
+        else
+          IconButton(
+            tooltip: context.l10n.openFile,
+            onPressed: _pickAndShow,
+            color: Theme.of(context).colorScheme.primary,
+            icon: Icon(AppIcons.add),
+          ),
+        IconButton(
+          tooltip: context.l10n.settings,
+          onPressed: _openSettings,
+          color: Theme.of(context).colorScheme.primary,
+          icon: Icon(AppIcons.settings),
+        ),
+      ],
+    ),
+  );
 
   Widget _content(int cards) {
     final favorites = FavoritesScope.of(context).shown;
@@ -363,6 +415,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ];
     return CustomScrollView(
       slivers: [
+        if (isIos) _iosBar(),
         if (started.isNotEmpty) ...[
           _title(context.l10n.continueTitle),
           _wide([
@@ -395,7 +448,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             for (final folder in _device.folders)
               _FolderTile(
                 folder: folder,
-                glyph: Icons.sd_storage_rounded,
+                glyph: AppIcons.storage,
                 onTap: () => _openFolder(folder),
               ),
             for (final folder in _folders)
@@ -426,7 +479,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (recent != null &&
             files.isEmpty &&
             (_filter != null || started.isEmpty))
-          _wide([_EmptyState(filter: _filter)]),
+          _wide([
+            _EmptyState(filter: _filter),
+            // There is no large button at the bottom on iOS.
+            if (isIos && _filter == null)
+              FilledButton(
+                onPressed: _isOpening ? null : _pickAndShow,
+                child: Text(context.l10n.openFile),
+              ),
+          ]),
         _TileGrid(
           children: [
             for (final file in files)
@@ -438,7 +499,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           ],
         ),
         // Keeps the last file clear of the button.
-        const SliverToBoxAdapter(child: SizedBox(height: 112)),
+        SliverToBoxAdapter(child: SizedBox(height: isIos ? 64 : 112)),
       ],
     );
   }
@@ -452,32 +513,36 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    style: Theme.of(context).textTheme.titleMedium
-        ?.copyWith(fontWeight: FontWeight.bold),
+    style: isIos
+        ? Theme.of(context).textTheme.titleLarge
+        : Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.bold),
   );
 }
 
-/// One column on a phone, two or three on a tablet.
+/// One column on a phone, two or three on a tablet; one card with rows on iOS.
 class _TileGrid extends StatelessWidget {
   const _TileGrid({required this.children});
 
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => SliverPadding(
-    padding: const EdgeInsets.symmetric(horizontal: 16),
-    sliver: SliverGrid.builder(
-      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 460,
-        // Two lines of text of the size the user has chosen.
-        mainAxisExtent: 28 + MediaQuery.textScalerOf(context).scale(44),
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-      ),
-      itemCount: children.length,
-      itemBuilder: (_, index) => children[index],
-    ),
-  );
+  Widget build(BuildContext context) => isIos
+      ? GroupedSliver(children: children)
+      : SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          sliver: SliverGrid.builder(
+            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 460,
+              // Two lines of text of the size the user has chosen.
+              mainAxisExtent: 28 + MediaQuery.textScalerOf(context).scale(44),
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+            ),
+            itemCount: children.length,
+            itemBuilder: (_, index) => children[index],
+          ),
+        );
 }
 
 class _Tile extends StatelessWidget {
@@ -497,62 +562,87 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!isIos) {
+      return Card.filled(clipBehavior: Clip.antiAlias, child: _row(context));
+    }
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 60),
+      child: _row(context),
+    );
+  }
+
+  Widget _row(BuildContext context) {
     final theme = Theme.of(context);
-    return Card.filled(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.only(left: 14),
-          child: Row(
-            children: [
-              icon,
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.only(left: 14),
+        child: Row(
+          children: [
+            // Names stand in one line, whatever the icon.
+            isIos ? SizedBox(width: 44, child: Center(child: icon)) : icon,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: isIos
+                        ? theme.textTheme.bodyLarge
+                        : theme.textTheme.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w500,
+                          ),
+                  ),
+                  if (details case final details?)
                     Text(
-                      title,
+                      details,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w500,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                    if (details case final details?)
-                      Text(
-                        details,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                  ],
-                ),
+                ],
               ),
-              menu ?? const SizedBox(width: 14),
-            ],
-          ),
+            ),
+            menu ?? (isIos ? const _Chevron() : const SizedBox(width: 14)),
+          ],
         ),
       ),
     );
   }
 }
 
+/// Says that a row opens a page.
+class _Chevron extends StatelessWidget {
+  const _Chevron();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 14),
+    child: Icon(
+      AppIcons.chevronRight,
+      size: 16,
+      color: Theme.of(context).colorScheme.outline,
+    ),
+  );
+}
+
 class _FolderTile extends StatelessWidget {
   const _FolderTile({
     required this.folder,
     required this.onTap,
-    this.glyph = Icons.folder_rounded,
+    this.glyph,
     this.onForget,
   });
 
   final FolderEntry folder;
   final VoidCallback onTap;
-  final IconData glyph;
+  final IconData? glyph;
 
   /// Null for the storage of the device.
   final VoidCallback? onForget;
@@ -564,12 +654,13 @@ class _FolderTile extends StatelessWidget {
     onTap: onTap,
     menu: onForget == null
         ? null
-        : PopupMenuButton<void>(
+        : AppMenu(
             tooltip: context.l10n.folderOptions,
-            itemBuilder: (_) => [
-              PopupMenuItem(
-                onTap: onForget,
-                child: Text(context.l10n.removeFromList),
+            actions: [
+              MenuAction(
+                context.l10n.removeFromList,
+                onForget,
+                iosIcon: AppIcons.close,
               ),
             ],
           ),
@@ -596,7 +687,7 @@ class _FavoriteTile extends StatelessWidget {
     menu: IconButton(
       tooltip: favoriteLabel(context.l10n, isFavorite: true),
       onPressed: onRemove,
-      icon: const Icon(Icons.star_rounded, color: favoriteColor),
+      icon: Icon(AppIcons.star, color: favoriteColor),
     ),
   );
 }
@@ -611,7 +702,7 @@ class _AllFilesTile extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     color: Theme.of(context).colorScheme.primaryContainer,
     child: ListTile(
-      leading: const Icon(Icons.sd_storage_rounded, size: 30),
+      leading: Icon(AppIcons.storage, size: 30),
       title: Text(context.l10n.showAllFiles),
       subtitle: Text(context.l10n.showAllFilesDetail),
       onTap: onTap,
@@ -625,15 +716,22 @@ class _AddFolderTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => _Tile(
-    icon: Icon(
-      Icons.create_new_folder_rounded,
-      size: 40,
-      color: Theme.of(context).colorScheme.outline,
-    ),
-    title: context.l10n.addFolder,
-    onTap: onTap,
-  );
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return _Tile(
+      icon: SizedBox.square(
+        dimension: 40,
+        child: Icon(
+          AppIcons.newFolder,
+          size: isIos ? 32 : 40,
+          color: isIos ? colors.primary : colors.outline,
+        ),
+      ),
+      title: context.l10n.addFolder,
+      onTap: onTap,
+      menu: isIos ? const SizedBox(width: 14) : null,
+    );
+  }
 }
 
 class _CategoryChips extends StatelessWidget {
@@ -707,7 +805,7 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         children: [
           Icon(
-            Icons.folder_open_rounded,
+            AppIcons.folderOpen,
             size: 64,
             color: Theme.of(context).colorScheme.outline,
           ),

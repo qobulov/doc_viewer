@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/app_icons.dart';
 
 /// What is in the field and not in the document yet; null when it is the same.
 /// The viewer puts it into the document before it saves or goes on.
@@ -115,21 +116,17 @@ class _EditPanelState extends State<EditPanel> {
               Expanded(child: _field()),
               const SizedBox(width: 4),
               if (widget.onRight case final onRight?)
-                _button(
-                  context.l10n.nextRight,
-                  Icons.arrow_forward_rounded,
-                  onRight,
-                ),
+                _button(context.l10n.nextRight, AppIcons.arrowForward, onRight),
               if (widget.onBelow case final onBelow?)
                 _button(
                   context.l10n.nextBelow,
-                  Icons.arrow_downward_rounded,
+                  AppIcons.arrowDownward,
                   onBelow,
                 ),
               IconButton.filled(
                 tooltip: context.l10n.done,
                 onPressed: () => widget.onDone(_controller.text),
-                icon: const Icon(Icons.check_rounded),
+                icon: Icon(AppIcons.check),
               ),
             ],
           ),
@@ -187,7 +184,7 @@ class _EditPanelState extends State<EditPanel> {
             : IconButton(
                 tooltip: context.l10n.letters,
                 onPressed: () => setState(() => _wantsLetters = true),
-                icon: const Icon(Icons.abc_rounded),
+                icon: Icon(AppIcons.letters),
               ),
       ),
     );

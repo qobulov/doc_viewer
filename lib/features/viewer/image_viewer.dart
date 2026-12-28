@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:image/image.dart' as pictures;
 
 import '../../l10n/l10n.dart';
+import '../../shared/app_icons.dart';
 import '../../shared/device_picture.dart';
 import '../file_manager/local_file.dart';
 import '../found_text/picture_reader.dart';
@@ -65,7 +66,7 @@ class _ImageViewerState extends State<ImageViewer> {
         IconButton(
           tooltip: context.l10n.getText,
           onPressed: _readText,
-          icon: const Icon(Icons.document_scanner_rounded),
+          icon: Icon(AppIcons.scanText),
         ),
       ],
       modeBar: !_reader.isOn
@@ -85,7 +86,7 @@ class _ImageViewerState extends State<ImageViewer> {
             builder: (context, state) => switch (state) {
               AsyncSnapshot(:final data?) => _picture(MemoryImage(data)),
               AsyncSnapshot(hasError: true) => _failure,
-              _ => const Center(child: CircularProgressIndicator()),
+              _ => const Center(child: CircularProgressIndicator.adaptive()),
             },
           ),
   );
@@ -107,7 +108,7 @@ class _ImageViewerState extends State<ImageViewer> {
       ),
       fit: BoxFit.contain,
       frameBuilder: (_, image, frame, _) => frame == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: CircularProgressIndicator.adaptive())
           : image,
       errorBuilder: (_, _, _) => _failure,
     ),

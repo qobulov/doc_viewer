@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/app_icons.dart';
 import 'markup_session.dart';
 
 /// Lies over the PDF viewer while the user marks the document: one finger
@@ -270,7 +271,7 @@ class _SignatureFrame extends StatelessWidget {
         Align(
           alignment: Alignment.topLeft,
           child: _Corner(
-            icon: Icons.close_rounded,
+            icon: AppIcons.close,
             label: context.l10n.signatureRemove,
             onTap: onRemove,
           ),
@@ -278,7 +279,7 @@ class _SignatureFrame extends StatelessWidget {
         Align(
           alignment: Alignment.topRight,
           child: _Corner(
-            icon: Icons.edit_rounded,
+            icon: AppIcons.edit,
             label: context.l10n.signatureNew,
             onTap: onRedraw,
           ),
@@ -291,7 +292,7 @@ class _SignatureFrame extends StatelessWidget {
             child: RotatedBox(
               quarterTurns: 1,
               child: _Corner(
-                icon: Icons.open_in_full_rounded,
+                icon: AppIcons.openInFull,
                 label: context.l10n.dragResize,
               ),
             ),
