@@ -126,7 +126,10 @@ apps, saving, sharing, large pictures, folders. What is different there:
   New web views must call `cutOff()` before they load anything.
 - An update moves the files of the app to another path; `app_folder.dart` corrects the paths kept in lists.
 - One icon for the whole year: iOS shows a message each time an app changes it.
-- Not there yet: archives and text from pictures. Films play only in the formats of iOS (MP4, MOV; no MKV, WEBM, AVI).
+- Archives are read with the libarchive of iOS (`ArchiveReader.swift`). It cannot open RAR and 7Z with a password.
+- Text from pictures is read with Vision (`PictureReader.swift`), not Tesseract. It knows Uzbek in Latin letters, Russian
+  and English; in Uzbek Cyrillic it writes ў қ ғ ҳ as у к г х.
+- Films play only in the formats of iOS (MP4, MOV; no MKV, WEBM, AVI).
   Measured on an iPhone 15 Pro Max: 4K at 60 and 120 fps and 8K at 30 are smooth, 8K at 60 is not.
 
 For an own iPhone without the App Store: open `ios/Runner.xcworkspace` in Xcode, choose your name under Runner → Signing &

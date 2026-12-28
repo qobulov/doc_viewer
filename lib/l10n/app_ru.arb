@@ -277,7 +277,6 @@
   "noRecentIn": "{category}: нет недавних файлов",
   "fileOfType": "Файл {type}",
   "copiedLink": "Скопировано: {link}",
-  "archivesNotYet": "Архивы на iPhone пока не открываются",
-  "archivesNotYetDetail": "ZIP умеет распаковывать приложение «Файлы»: сохраните файл туда и нажмите на него.",
-  "scannedNotYet": "Эта страница — картинка. Прочитать её текст на iPhone пока нельзя."
+  "protectedNotYet": "RAR и 7Z с паролем на iPhone пока не открываются",
+  "protectedNotYetDetail": "ZIP с паролем открывается."
 }

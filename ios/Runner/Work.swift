@@ -2,8 +2,11 @@ import Flutter
 import UIKit
 
 /// Does `work` away from the screen and gives its value, or its error, to Dart.
-func answer(_ result: @escaping FlutterResult, _ work: @escaping () throws -> Any?) {
-  DispatchQueue.global(qos: .userInitiated).async {
+func answer(
+  _ result: @escaping FlutterResult, on queue: DispatchQueue = .global(qos: .userInitiated),
+  _ work: @escaping () throws -> Any?
+) {
+  queue.async {
     let outcome = Result(catching: work)
     DispatchQueue.main.async { result(valueForDart(outcome)) }
   }
@@ -13,7 +16,15 @@ private func valueForDart(_ outcome: Result<Any?, Error>) -> Any? {
   switch outcome {
   case .success(let value): return value
   case .failure(let error):
-    return FlutterError(code: "failed", message: error.localizedDescription, details: nil)
+    return FlutterError(code: codeOf(error), message: error.localizedDescription, details: nil)
+  }
+}
+
+private func codeOf(_ error: Error) -> String {
+  switch error {
+  case ArchiveError.password: return "password"
+  case ArchiveError.protected: return "protected"
+  default: return "failed"
   }
 }
 

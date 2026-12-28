@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../shared/platform.dart';
 import '../file_manager/folder_entry.dart';
 import '../file_manager/local_file.dart';
 
@@ -23,7 +24,10 @@ typedef ArchiveEntry = ({
 /// The password is missing or wrong.
 class ArchivePasswordException implements Exception {}
 
-/// Reads ZIP, RAR, 7Z, TAR, ISO and others on the Android side.
+/// iOS cannot open this kind, with or without the password.
+class ArchiveNotSupportedException implements Exception {}
+
+/// Reads ZIP, RAR, 7Z, TAR, ISO and others with the code of the platform.
 abstract final class ArchiveFiles {
   static const _channel = MethodChannel('doc_viewer/archive');
 
@@ -66,9 +70,16 @@ abstract final class ArchiveFiles {
     try {
       return await call();
     } on PlatformException catch (error) {
-      throw error.code == 'password' ? ArchivePasswordException() : error;
+      throw switch (error.code) {
+        'password' => ArchivePasswordException(),
+        'protected' => ArchiveNotSupportedException(),
+        _ => error,
+      };
     }
   }
+
+  /// RAR and 7Z with a password need a reader that only Android has.
+  static bool canUnpack(ArchiveEntry entry) => !(isIos && entry.isProtected);
 
   /// Unpacks everything into the new folder at [folder]. [onlyName] is for an
   /// archive of one file without a name.
@@ -168,6 +179,8 @@ class ArchiveTree {
   }
 
   int get fileCount => _files.length;
+
+  bool get canUnpackAll => _files.values.every(ArchiveFiles.canUnpack);
 
   bool get hasLocked => _files.values.any((file) => file.isLocked);
 

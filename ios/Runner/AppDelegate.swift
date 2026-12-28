@@ -12,7 +12,7 @@ import UIKit
     IncomingFiles.shared.listen(on: messenger)
     parts = [
       FileSaving(messenger), FileSharing(messenger), PickedFolders(messenger),
-      LargePictures(messenger),
+      LargePictures(messenger), Archives(messenger), TextRecognition(messenger),
     ]
     // Only a plugin can ask another one for its web views.
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "WebPages") {

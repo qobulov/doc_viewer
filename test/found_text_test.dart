@@ -32,15 +32,15 @@ void main() {
 
   test('one sign for the Uzbek oʻ and gʻ, without empty space', () {
     expect(
-      tidyText(' to‘liq  \nGʻolib og‘ir\n\n\n\n‘quoted’\n'),
+      tidyText(' to‘liq  \nGʻolib og\'ir\n\n\n\n‘quoted’\n'),
       'toʻliq\nGʻolib ogʻir\n\n‘quoted’',
     );
   });
 
   test('the sign of a number', () {
     expect(
-      tidyText('Договор Ne 125, Ne7, Nega 5'),
-      'Договор № 125, №7, Nega 5',
+      tidyText('Договор Ne 125, Ne7, Nº 8, Nega 5'),
+      'Договор № 125, №7, № 8, Nega 5',
     );
   });
 

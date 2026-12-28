@@ -197,10 +197,11 @@ List<Letter> _closedWord(List<Letter> word) {
   return isBackwards ? closed.reversed.toList() : closed;
 }
 
-/// Tesseract writes the same letter as oʻ and as o‘, and № as Ne.
+/// Tesseract writes the same letter as oʻ and as o‘, and № as Ne; Vision writes oʻ
+/// as o' and № as Nº.
 String tidyText(String text) => text
-    .replaceAllMapped(RegExp('([oOgG])‘'), (match) => '${match[1]}ʻ')
-    .replaceAll(RegExp(r'\bNe(?= ?\d)'), '№')
+    .replaceAllMapped(RegExp("([oOgG])[‘']"), (match) => '${match[1]}ʻ')
+    .replaceAll(RegExp(r'\bN[eº](?= ?\d)'), '№')
     .replaceAll(RegExp(r'[ \t]+\n'), '\n')
     .replaceAll(RegExp(r'\n{3,}'), '\n\n')
     .trim();

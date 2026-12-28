@@ -1,12 +1,15 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../l10n/l10n.dart';
+import '../../shared/platform.dart';
 import '../file_manager/device_storage.dart';
 import '../file_manager/entry_views.dart';
 import '../file_manager/folder_entry.dart';
 import '../file_manager/local_file.dart';
+import '../settings/app_info.dart';
 import '../viewer/pdf_dialogs.dart';
 import '../viewer/viewer_message.dart';
 import '../viewer/viewer_scaffold.dart';
@@ -26,6 +29,7 @@ class ArchiveViewer extends StatefulWidget {
 class _ArchiveViewerState extends State<ArchiveViewer> {
   ArchiveTree? _tree;
   bool _hasFailed = false;
+  bool _isNotSupported = false;
 
   /// The names of the files are protected and the user gave no password.
   bool _isLocked = false;
@@ -69,6 +73,9 @@ class _ArchiveViewerState extends State<ArchiveViewer> {
         if (password != null) continue;
         if (mounted) setState(() => _isLocked = true);
         return;
+      } on ArchiveNotSupportedException {
+        if (mounted) setState(() => _isNotSupported = true);
+        return;
       } catch (_) {
         if (mounted) setState(() => _hasFailed = true);
         return;
@@ -111,6 +118,10 @@ class _ArchiveViewerState extends State<ArchiveViewer> {
 
   /// Null when it is not possible or the user gives up.
   Future<LocalFile?> _unpack(ArchiveEntry entry) async {
+    if (!ArchiveFiles.canUnpack(entry)) {
+      _say((l10n) => l10n.protectedNotYet);
+      return null;
+    }
     LocalFile? file;
     try {
       await _withPassword(needsPassword: entry.isLocked, (password) async {
@@ -159,6 +170,7 @@ class _ArchiveViewerState extends State<ArchiveViewer> {
 
   /// Only with the access to the storage is there a place for the files.
   late final Future<bool> _canUnpackAll = () async {
+    if (isIos) return true;
     try {
       return await const DeviceStorage().isAllowed() ?? false;
     } catch (_) {
@@ -166,12 +178,20 @@ class _ArchiveViewerState extends State<ArchiveViewer> {
     }
   }();
 
-  /// Next to the archive, or in Download for one from another app.
+  /// Next to the archive. One from another app goes to Download; on iOS to the
+  /// folder of this app in Files.
   Future<void> _unpackAll() async {
+    if (!_tree!.canUnpackAll) return _say((l10n) => l10n.protectedNotYet);
+    final own = isIos ? await getApplicationDocumentsDirectory() : null;
+    if (!mounted) return;
     final uri = widget.file.uri;
     final parent = uri != null && uri.startsWith('file:')
         ? File(Uri.parse(uri).toFilePath()).parent
-        : Directory(DeviceStorage.downloads);
+        : own ?? Directory(DeviceStorage.downloads);
+    // Files shows it under the name of the app.
+    final shown = parent.path == own?.path
+        ? appName
+        : parent.path.split('/').last;
     setState(() => _isUnpacking = true);
     try {
       final taken = parent.list().map((e) => e.path.split('/').last);
@@ -191,7 +211,7 @@ class _ArchiveViewerState extends State<ArchiveViewer> {
       );
       if (!isDone) return;
       DeviceStorage.changes.value++;
-      _say((l10n) => l10n.unpackedTo('${parent.path.split('/').last}/$name'));
+      _say((l10n) => l10n.unpackedTo('$shown/$name'));
     } catch (_) {
       _say((l10n) => l10n.cannotUnpack);
     } finally {
@@ -247,6 +267,13 @@ class _ArchiveViewerState extends State<ArchiveViewer> {
       return ViewerMessage(
         title: context.l10n.cannotOpenArchive,
         detail: context.l10n.maybeDamaged,
+      );
+    }
+    if (_isNotSupported) {
+      return ViewerMessage(
+        icon: Icons.lock_outline_rounded,
+        title: context.l10n.protectedNotYet,
+        detail: context.l10n.protectedNotYetDetail,
       );
     }
     if (_isLocked) {

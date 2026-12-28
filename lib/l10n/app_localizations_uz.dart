@@ -927,13 +927,9 @@ class AppLocalizationsUz extends AppLocalizations {
   }
 
   @override
-  String get archivesNotYet => 'Arxivlar iPhone’da hozircha ochilmaydi';
+  String get protectedNotYet =>
+      'Parolli RAR va 7Z iPhone’da hozircha ochilmaydi';
 
   @override
-  String get archivesNotYetDetail =>
-      'ZIP’ni Fayllar ilovasi ocha oladi: bu faylni oʻsha yerga saqlab, ustiga bosing.';
-
-  @override
-  String get scannedNotYet =>
-      'Bu sahifa rasm. Undagi matnni iPhone’da hozircha oʻqib boʻlmaydi.';
+  String get protectedNotYetDetail => 'Parolli ZIP ochiladi.';
 }

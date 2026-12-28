@@ -277,7 +277,6 @@
   "noRecentIn": "{category}: oxirgi fayllar yoʻq",
   "fileOfType": "{type} fayl",
   "copiedLink": "Nusxa olindi: {link}",
-  "archivesNotYet": "Arxivlar iPhone’da hozircha ochilmaydi",
-  "archivesNotYetDetail": "ZIP’ni Fayllar ilovasi ocha oladi: bu faylni oʻsha yerga saqlab, ustiga bosing.",
-  "scannedNotYet": "Bu sahifa rasm. Undagi matnni iPhone’da hozircha oʻqib boʻlmaydi."
+  "protectedNotYet": "Parolli RAR va 7Z iPhone’da hozircha ochilmaydi",
+  "protectedNotYetDetail": "Parolli ZIP ochiladi."
 }

@@ -1762,23 +1762,17 @@ abstract class AppLocalizations {
   /// **'Copied: {link}'**
   String copiedLink(String link);
 
-  /// No description provided for @archivesNotYet.
+  /// No description provided for @protectedNotYet.
   ///
   /// In en, this message translates to:
-  /// **'Archives do not open on the iPhone yet'**
-  String get archivesNotYet;
+  /// **'RAR and 7Z with a password do not open on the iPhone yet'**
+  String get protectedNotYet;
 
-  /// No description provided for @archivesNotYetDetail.
+  /// No description provided for @protectedNotYetDetail.
   ///
   /// In en, this message translates to:
-  /// **'The Files app can unpack a ZIP: save this file there and tap it.'**
-  String get archivesNotYetDetail;
-
-  /// No description provided for @scannedNotYet.
-  ///
-  /// In en, this message translates to:
-  /// **'This page is a picture. Its text cannot be read on the iPhone yet.'**
-  String get scannedNotYet;
+  /// **'A ZIP with a password opens.'**
+  String get protectedNotYetDetail;
 }
 
 class _AppLocalizationsDelegate

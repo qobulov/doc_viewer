@@ -8,7 +8,6 @@ import 'package:doc_viewer/features/file_manager/folder_store.dart';
 import 'package:doc_viewer/features/file_manager/ios_folder_store.dart';
 import 'package:doc_viewer/features/file_manager/local_file.dart';
 import 'package:doc_viewer/features/file_manager/recent_files.dart';
-import 'package:doc_viewer/features/viewer/image_viewer.dart';
 import 'package:doc_viewer/shared/app_folder.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -127,32 +126,80 @@ void main() {
     expect(await store.savedFolders(), isEmpty);
   });
 
-  testWidgets('what iOS cannot do yet is said, not tried', (tester) async {
-    var name = 'files.zip';
-    await tester.pumpWidget(
-      DocumentViewerApp(
-        recent: FakeRecentFiles(),
-        incoming: FakeIncomingFiles(),
-        folders: FakeFolderStore(),
-        pickFile: () async => LocalFile(name: name, path: '', size: 1),
-      ),
-    );
-    Future<void> open() async {
+  group('archives', () {
+    late List<Map<String, Object>> entries;
+    late List<MethodCall> calls;
+    Object? Function(MethodCall call)? instead;
+
+    Map<String, Object> entry(String path, {bool isProtected = false}) => {
+      'index': 0,
+      'path': path,
+      'isFolder': false,
+      'size': 1,
+      'modified': 0,
+      'isLocked': isProtected,
+      'isProtected': isProtected,
+    };
+
+    setUp(() {
+      calls = [];
+      instead = null;
+      answerOn('doc_viewer/archive', (call) {
+        calls.add(call);
+        return instead != null
+            ? instead!(call)
+            : call.method == 'list'
+            ? entries
+            : null;
+      });
+      answerOn('plugins.flutter.io/path_provider', (_) => dir.path);
+    });
+
+    Future<void> open(WidgetTester tester) async {
+      await tester.pumpWidget(
+        DocumentViewerApp(
+          recent: FakeRecentFiles(),
+          incoming: FakeIncomingFiles(),
+          folders: FakeFolderStore(),
+          pickFile: () async =>
+              LocalFile(name: 'files.7z', path: '/files.7z', size: 1),
+        ),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Open file'));
       await tester.pumpAndSettle();
     }
 
-    await open();
-    expect(find.text('Archives do not open on the iPhone yet'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    // A picture that cannot be read: its buttons are there all the same.
-    name = 'photo.png';
-    await tester.tap(find.text('Open file'));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(ImageViewer), findsOneWidget);
-    expect(find.byTooltip('Get the text'), findsNothing);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+    const refusal = 'RAR and 7Z with a password do not open on the iPhone yet';
+
+    testWidgets('no password is asked when it would not help', (tester) async {
+      entries = [entry('a.txt', isProtected: true)];
+      await open(tester);
+      await tester.tap(find.text('a.txt'));
+      await tester.pumpAndSettle();
+      expect(find.text(refusal), findsOneWidget);
+      await tester.tap(find.byTooltip('Unpack all'));
+      await tester.pumpAndSettle();
+      expect(calls.map((call) => call.method), ['list']);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('protected names are explained', (tester) async {
+      instead = (_) => throw PlatformException(code: 'protected');
+      await open(tester);
+      expect(find.text(refusal), findsOneWidget);
+      expect(find.text('A ZIP with a password opens.'), findsOneWidget);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+    testWidgets('all goes to the folder of the app', (tester) async {
+      entries = [entry('a.txt')];
+      await open(tester);
+      await tester.runAsync(() async {
+        await tester.tap(find.byTooltip('Unpack all'));
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pumpAndSettle();
+      expect((calls.last.arguments as Map)['folder'], '${dir.path}/files');
+      expect(find.textContaining('Doc Viewer/files'), findsOneWidget);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+  });
 }

@@ -508,7 +508,6 @@
       }
     }
   },
-  "archivesNotYet": "Archives do not open on the iPhone yet",
-  "archivesNotYetDetail": "The Files app can unpack a ZIP: save this file there and tap it.",
-  "scannedNotYet": "This page is a picture. Its text cannot be read on the iPhone yet."
+  "protectedNotYet": "RAR and 7Z with a password do not open on the iPhone yet",
+  "protectedNotYetDetail": "A ZIP with a password opens."
 }

@@ -954,13 +954,9 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
-  String get archivesNotYet => 'Архивы на iPhone пока не открываются';
+  String get protectedNotYet =>
+      'RAR и 7Z с паролем на iPhone пока не открываются';
 
   @override
-  String get archivesNotYetDetail =>
-      'ZIP умеет распаковывать приложение «Файлы»: сохраните файл туда и нажмите на него.';
-
-  @override
-  String get scannedNotYet =>
-      'Эта страница — картинка. Прочитать её текст на iPhone пока нельзя.';
+  String get protectedNotYetDetail => 'ZIP с паролем открывается.';
 }
