@@ -174,3 +174,11 @@ flutter run
 flutter build apk --release --target-platform android-arm64   # 51 MB, for current phones
 flutter build ios --release --no-codesign                     # only checks that it builds
 ```
+
+## License
+
+The code of this app is under the [MIT License](LICENSE). Parts made by others keep their own licenses, among them:
+
+- Liberation fonts: SIL Open Font License ([OFL.txt](assets/fonts/OFL.txt)).
+- Tesseract and its language files, Apache Commons Compress: Apache License 2.0.
+- junrar: UnRAR License. It may be used to open RAR files, but not to make a program that creates them.
