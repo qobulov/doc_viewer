@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
@@ -105,10 +106,11 @@ bool _correct(_Box moov) {
 
 /// Null unless it is a whole number: a film with pauses in its sound is right.
 int? _timesTooSlow(_Sound sound, _Track film) {
-  final times = (sound.track.seconds / sound.seconds).round();
-  if (times < 2 || times > 4) return null;
-  if ((sound.track.seconds - sound.seconds * times).abs() > 0.25) return null;
-  if ((film.seconds / sound.track.seconds - 1).abs() > 0.05) return null;
+  final stretch = sound.stretch;
+  final times = stretch.round();
+  if (times < 2 || times > 4 || (stretch - times).abs() > 0.03) return null;
+  // The sound may end a little before the film.
+  if ((film.seconds / sound.track.seconds - 1).abs() > 0.2) return null;
   return film.count * times / film.seconds <= 125 && sound.isEven
       ? times
       : null;
@@ -225,8 +227,22 @@ class _Sound {
 
   int get _each => 1024 * track.timescale ~/ rate;
 
-  /// Without any gaps.
-  double get seconds => track.count * 1024 / rate;
+  /// How many times longer the parts last than they sound. The first ones and
+  /// the last are left out: they often keep their own length.
+  double get stretch {
+    const edge = 8;
+    var (at, count, time) = (0, 0, 0);
+    for (final run in track.runs) {
+      final from = max(at, edge);
+      final to = min(at + run.count, track.count - edge);
+      if (to > from) {
+        count += to - from;
+        time += (to - from) * run.each;
+      }
+      at += run.count;
+    }
+    return time / count / _each;
+  }
 
   /// True when it is stretched everywhere, not silent for a while.
   bool get isEven {
@@ -236,7 +252,7 @@ class _Sound {
       count += run.count;
       time += run.count * run.each;
       final expected = count * whole;
-      if ((time - expected).abs() > track.timescale * 0.25) return false;
+      if ((time - expected).abs() > track.timescale * 0.5) return false;
     }
     return true;
   }

@@ -133,6 +133,12 @@ void main() {
     expect(correctFilm(copy, '${folder.path}/again.mp4'), isFalse);
   });
 
+  test('also with sound that has a start of its own length', () {
+    final copy = '${folder.path}/copy_he.mp4';
+    expect(correctFilm('test/media/slow_he.mp4', copy), isTrue);
+    expect(correctFilm(copy, '${folder.path}/again.mp4'), isFalse);
+  });
+
   test('right films stay as they are, also with halved sound parts', () {
     for (final name in ['right', 'he']) {
       final copy = '${folder.path}/$name.mp4';
