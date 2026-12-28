@@ -7,6 +7,7 @@ import 'package:xml/xml.dart';
 
 import 'office_package.dart';
 import 'paragraph_text.dart';
+import 'shape_outline.dart';
 import 'theme_colors.dart';
 import 'styled_text.dart';
 
@@ -30,7 +31,7 @@ class SlideShape {
     this.fill,
     this.line,
     this.lineWidth = 1,
-    this.outline = 'rect',
+    this.outline = const ShapeOutline('rect'),
     this.image,
     this.text = const SlideText([]),
     this.rows = const [],
@@ -46,8 +47,7 @@ class SlideShape {
   final Color? line;
   final double lineWidth;
 
-  /// The name of the shape: "rect", "ellipse", "roundRect", "line" and others.
-  final String outline;
+  final ShapeOutline outline;
   final Uint8List? image;
   final SlideText text;
 
@@ -347,9 +347,10 @@ class _SlideReader {
           ? null
           : _colors.fill(line) ?? _colors.inside(style?.child('lnRef')),
       lineWidth: _points(line?.number('w') ?? 9525),
-      outline: element.name.local == 'cxnSp'
-          ? 'line'
-          : properties?.child('prstGeom')?.attribute('prst') ?? 'rect',
+      outline: ShapeOutline.of(
+        properties,
+        usual: element.name.local == 'cxnSp' ? 'line' : 'rect',
+      ),
       image: _image(properties?.path(['blipFill', 'blip'])),
       text: _text(
         element.child('txBody'),

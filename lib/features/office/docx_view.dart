@@ -10,6 +10,7 @@ import 'docx_reader.dart';
 import 'pptx_reader.dart' show ShapeNote;
 import 'office_editing.dart';
 import 'paragraph_view.dart';
+import 'shape_outline.dart';
 import 'styled_text.dart';
 
 /// The document as one long page that fits the width of the phone. Two fingers
@@ -151,20 +152,45 @@ class _DocxViewState extends State<DocxView> {
       search: widget.search,
       isNight: look.isNight,
     );
+    final content = block.images.isEmpty
+        ? text
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final image in block.images)
+                _DocImageView(image, look.scale),
+              if (block.text.text.isNotEmpty) text,
+            ],
+          );
+    final border = block.border;
     return Padding(
       padding: EdgeInsets.only(bottom: block.spaceAfter * look.space),
-      child: block.images.isEmpty
-          ? text
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final image in block.images)
-                  _DocImageView(image, look.scale),
-                if (block.text.text.isNotEmpty) text,
-              ],
+      child: border == null
+          ? content
+          : DecoratedBox(
+              decoration: BoxDecoration(border: _shown(border, look)),
+              child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 2 * look.scale),
+                child: content,
+              ),
             ),
     );
   }
+}
+
+Border _shown(Border border, _Look look) {
+  BorderSide side(BorderSide of) => of == BorderSide.none
+      ? of
+      : BorderSide(
+          color: pageColor(of.color, isNight: look.isNight),
+          width: of.width * look.scale,
+        );
+  return Border(
+    top: side(border.top),
+    right: side(border.right),
+    bottom: side(border.bottom),
+    left: side(border.left),
+  );
 }
 
 /// How large the blocks are drawn.
@@ -185,7 +211,7 @@ class _Look {
   final double maxWidth;
 }
 
-/// Text boxes as they lie on the page.
+/// Text boxes, lines and other shapes as they lie on the page.
 class _BoxesView extends StatelessWidget {
   const _BoxesView(
     this.block, {
@@ -230,45 +256,44 @@ class _BoxesView extends StatelessWidget {
     );
   }
 
-  Widget _box(DocBox box) => Positioned.fromRect(
-    rect: box.place,
-    child: DecoratedBox(
-      decoration: _decoration(box),
-      child: Padding(
-        padding: box.padding,
-        // Fonts differ from Word's: rather a line too low than a line missing.
-        child: OverflowBox(
-          alignment: Alignment(-1, box.vertical),
-          maxHeight: double.infinity,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [for (final block in box.blocks) buildBlock(block)],
+  Widget _box(DocBox box) {
+    final look = box.look;
+    Color? shown(Color? color) =>
+        color == null ? null : pageColor(color, isNight: isNight);
+    final image = box.image;
+    final text = box.blocks.isEmpty ? null : _text(box);
+    return Positioned.fromRect(
+      rect: box.place,
+      child: Transform.rotate(
+        angle: look.angle,
+        child: CustomPaint(
+          painter: ShapePainter(
+            outline: look.outline,
+            fill: shown(look.fill),
+            line: shown(look.line),
+            lineWidth: look.lineWidth,
           ),
+          child: image == null
+              ? text
+              : ShapeImage(image, outline: look.outline, child: text),
         ),
+      ),
+    );
+  }
+
+  Widget _text(DocBox box) => Padding(
+    padding: box.look.padding,
+    // Fonts differ from Word's: rather a line too low than a line missing.
+    child: OverflowBox(
+      alignment: Alignment(-1, box.look.vertical),
+      maxHeight: double.infinity,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [for (final block in box.blocks) buildBlock(block)],
       ),
     ),
   );
-
-  Decoration _decoration(DocBox box) {
-    Color? shown(Color? color) =>
-        color == null ? null : pageColor(color, isNight: isNight);
-    final line = shown(box.line);
-    final side = line == null
-        ? BorderSide.none
-        : BorderSide(color: line, width: box.lineWidth);
-    return ShapeDecoration(
-      color: shown(box.fill),
-      shape: switch (box.outline) {
-        'ellipse' => OvalBorder(side: side),
-        'roundRect' => RoundedRectangleBorder(
-          side: side,
-          borderRadius: BorderRadius.circular(box.place.shortestSide / 6),
-        ),
-        _ => RoundedRectangleBorder(side: side),
-      },
-    );
-  }
 }
 
 class _DocImageView extends StatelessWidget {

@@ -1,21 +1,21 @@
+import 'dart:math';
+
 import 'package:flutter/painting.dart';
 import 'package:xml/xml.dart';
 
 import 'office_package.dart';
+import 'shape_outline.dart';
 import 'styled_text.dart';
 import 'theme_colors.dart';
 
-/// A text box of a page, before its text is read. All sizes are in points; the
-/// place is counted from the left edge of the text and the top of the paragraph.
-class PlacedBox {
-  const PlacedBox({
-    required this.place,
-    required this.content,
-    this.level = 0,
+/// How a text box or another shape of a page looks. All sizes are in points.
+class BoxLook {
+  const BoxLook({
     this.fill,
     this.line,
     this.lineWidth = 0.75,
-    this.outline = 'rect',
+    this.outline = const ShapeOutline('rect'),
+    this.angle = 0,
     this.padding = _usualPadding,
     this.vertical = -1,
   });
@@ -25,34 +25,82 @@ class PlacedBox {
     vertical: 3.6,
   );
 
-  final Rect place;
-  final XmlElement content;
-
-  /// Those with a higher one cover the others.
-  final int level;
   final Color? fill;
   final Color? line;
   final double lineWidth;
+  final ShapeOutline outline;
 
-  /// "rect", "ellipse", "roundRect" and others.
-  final String outline;
+  /// In radians.
+  final double angle;
   final EdgeInsets padding;
 
   /// -1 at the top, 0 in the middle, 1 at the bottom.
   final double vertical;
+}
+
+/// A shape of a page, before its text is read. The place is counted from the
+/// left edge of the text and the top of the paragraph.
+class PlacedBox {
+  const PlacedBox(
+    this.place,
+    this.look, {
+    this.content,
+    this.picture,
+    this.level = 0,
+  });
+
+  final Rect place;
+  final BoxLook look;
+
+  /// The text.
+  final XmlElement? content;
+
+  /// The id of a picture.
+  final String? picture;
+
+  /// Those with a higher one cover the others.
+  final int level;
 
   PlacedBox movedDown(double by) => PlacedBox(
-    place: place.translate(0, by),
+    place.translate(0, by),
+    look,
     content: content,
+    picture: picture,
     level: level,
-    fill: fill,
-    line: line,
-    lineWidth: lineWidth,
-    outline: outline,
-    padding: padding,
-    vertical: vertical,
   );
+
+  /// All that is drawn.
+  Rect get bounds {
+    final (across, down) = (cos(look.angle).abs(), sin(look.angle).abs());
+    final turned = Rect.fromCenter(
+      center: place.center,
+      width: place.width * across + place.height * down,
+      height: place.width * down + place.height * across,
+    );
+    // Arrows are wider than their line, which itself can have no height.
+    return look.outline.isOpen
+        ? turned.inflate(ShapePainter.arrowLength(look.lineWidth) / 2)
+        : turned;
+  }
 }
+
+/// Leaves out what only makes sense around or beside the text of a whole page,
+/// such as a frame: it would be a page of its own here.
+List<PlacedBox> withoutPageFrames(List<PlacedBox> boxes) => [
+  for (final box in boxes)
+    if (box.content != null ||
+        box.picture != null ||
+        box.place.height < 240 ||
+        _heightOf(boxes.where((other) => other != box)) > box.place.height / 2)
+      box,
+];
+
+double _heightOf(Iterable<PlacedBox> boxes) => boxes.isEmpty
+    ? 0
+    : boxes
+          .map((box) => box.bounds)
+          .reduce((a, b) => a.expandToInclude(b))
+          .height;
 
 /// The elements with this name that belong to [parent] itself: not those in the
 /// text of its boxes, nor what is there for old programs.
@@ -70,7 +118,8 @@ Iterable<XmlElement> ownElements(XmlElement parent, Set<String> names) sync* {
   }
 }
 
-/// Finds the text boxes of a paragraph.
+/// Finds the text boxes, lines, arrows and other shapes of a paragraph, and the
+/// pictures beside them.
 class DocxBoxes {
   DocxBoxes(this._colors, XmlElement? section) {
     final size = section?.child('pgSz');
@@ -106,6 +155,7 @@ class DocxBoxes {
       }
       final drawing = element.childElements.firstOrNull;
       if (drawing == null) continue;
+      if (drawing.child('docPr')?.attribute('hidden') == '1') continue;
       final extent = drawing.child('extent');
       final size = Size(_length(extent, 'cx'), _length(extent, 'cy'));
       final isInLine = drawing.name.local == 'inline';
@@ -117,7 +167,8 @@ class DocxBoxes {
       if (isInLine) inLine += size.width;
       boxes.addAll(found);
     }
-    return boxes;
+    // Pictures alone are shown in the text.
+    return boxes.every((box) => box.picture != null) ? const [] : boxes;
   }
 
   static double _length(XmlElement? element, String name) =>
@@ -162,13 +213,20 @@ class DocxBoxes {
     final level = drawing.attribute('behindDoc') == '1'
         ? -1
         : drawing.number('relativeHeight') ?? 0;
-    final group = ownElements(drawing, const {'wgp'}).firstOrNull;
-    if (group != null) return _inGroup(group, place, level);
+    final data = drawing.path(['graphic', 'graphicData']);
     return [
-      for (final shape in ownElements(drawing, const {'wsp'}))
-        ?_box(shape, place, level),
+      for (final element in data?.childElements ?? const <XmlElement>[])
+        ..._read(element, place, level),
     ];
   }
+
+  List<PlacedBox> _read(XmlElement element, Rect place, int level) =>
+      switch (element.name.local) {
+        'wsp' => [?_shape(element, place, level)],
+        'pic' => [?_picture(element, place, level)],
+        'wgp' || 'grpSp' || 'wpc' => _inGroup(element, place, level),
+        _ => const [],
+      };
 
   List<PlacedBox> _inGroup(XmlElement group, Rect place, int level) {
     final transform = group.path(['grpSpPr', 'xfrm']);
@@ -177,25 +235,23 @@ class DocxBoxes {
     if (inner.isEmpty) return const [];
     final x = place.width / inner.width;
     final y = place.height / inner.height;
-    Rect outside(Rect box) => Rect.fromLTWH(
-      place.left + (box.left - inner.left) * x,
-      place.top + (box.top - inner.top) * y,
-      box.width * x,
-      box.height * y,
-    );
     return [
       for (final element in group.childElements)
-        ...switch (element.name.local) {
-          'wsp' => switch (_rect(element.path(['spPr', 'xfrm']))) {
-            final box? => [?_box(element, outside(box), level)],
-            null => const <PlacedBox>[],
-          },
-          'grpSp' => switch (_rect(element.path(['grpSpPr', 'xfrm']))) {
-            final box? => _inGroup(element, outside(box), level),
-            null => const <PlacedBox>[],
-          },
-          _ => const <PlacedBox>[],
-        },
+        if (_rect(
+              element.path(['spPr', 'xfrm']) ??
+                  element.path(['grpSpPr', 'xfrm']),
+            )
+            case final box?)
+          ..._read(
+            element,
+            Rect.fromLTWH(
+              place.left + (box.left - inner.left) * x,
+              place.top + (box.top - inner.top) * y,
+              box.width * x,
+              box.height * y,
+            ),
+            level,
+          ),
     ];
   }
 
@@ -211,9 +267,29 @@ class DocxBoxes {
         Size(_length(extent, 'cx'), _length(extent, 'cy'));
   }
 
-  PlacedBox? _box(XmlElement shape, Rect place, int level) {
+  static double _angle(XmlElement? properties) =>
+      (properties?.child('xfrm')?.number('rot') ?? 0) / 60000 * pi / 180;
+
+  PlacedBox? _picture(XmlElement element, Rect place, int level) {
+    final id = element.path(['blipFill', 'blip'])?.attribute('embed');
+    if (id == null) return null;
+    final properties = element.child('spPr');
+    final line = properties?.child('ln');
+    return PlacedBox(
+      place,
+      BoxLook(
+        line: _colors.fill(line),
+        lineWidth: line?.number('w') == null ? 0.75 : _length(line, 'w'),
+        outline: ShapeOutline.of(properties),
+        angle: _angle(properties),
+      ),
+      picture: id,
+      level: level,
+    );
+  }
+
+  PlacedBox? _shape(XmlElement shape, Rect place, int level) {
     final content = shape.path(['txbx', 'txbxContent']);
-    if (content == null) return null;
     final properties = shape.child('spPr');
     final line = properties?.child('ln');
     final body = shape.child('bodyPr');
@@ -226,10 +302,7 @@ class DocxBoxes {
 
     double inset(String name, double usual) =>
         body?.number(name) == null ? usual : _length(body, name);
-    return PlacedBox(
-      place: place,
-      content: content,
-      level: level,
+    final look = BoxLook(
       fill: properties?.child('noFill') != null
           ? null
           : _colors.fill(properties) ?? styled('fillRef'),
@@ -237,7 +310,11 @@ class DocxBoxes {
           ? null
           : _colors.fill(line) ?? styled('lnRef'),
       lineWidth: line?.number('w') == null ? 0.75 : _length(line, 'w'),
-      outline: properties?.child('prstGeom')?.attribute('prst') ?? 'rect',
+      outline: ShapeOutline.of(
+        properties,
+        usual: shape.child('cNvCnPr') == null ? 'rect' : 'line',
+      ),
+      angle: _angle(properties),
       padding: EdgeInsets.fromLTRB(
         inset('lIns', 7.2),
         inset('tIns', 3.6),
@@ -250,6 +327,20 @@ class DocxBoxes {
         _ => -1,
       },
     );
+    final picture = properties?.path(['blipFill', 'blip'])?.attribute('embed');
+    if (content == null &&
+        picture == null &&
+        look.fill == null &&
+        look.line == null) {
+      return null;
+    }
+    return PlacedBox(
+      place,
+      look,
+      content: content,
+      picture: picture,
+      level: level,
+    );
   }
 
   // --- As written before Word 2010 ---
@@ -257,45 +348,112 @@ class DocxBoxes {
   Iterable<PlacedBox> _oldBoxes(XmlElement picture) sync* {
     for (final shape in picture.childElements) {
       final content = shape.path(['textbox', 'txbxContent']);
-      if (content == null) continue;
+      final outline = _oldOutline(shape, hasText: content != null);
+      if (outline == null) continue;
+      if (_isOn(shape.attribute('hr'))) {
+        yield PlacedBox(
+          Rect.fromLTWH(0, 0, _text.width, 0),
+          BoxLook(
+            line:
+                _oldColor(shape.attribute('fillcolor')) ??
+                const Color(0xFFA0A0A0),
+            outline: const ShapeOutline('line'),
+          ),
+        );
+        continue;
+      }
       final style = {
         for (final part in (shape.attribute('style') ?? '').split(';'))
           if (part.split(':') case [final name, final value])
             name.trim(): value.trim(),
       };
-      final size = Size(_measure(style['width']), _measure(style['height']));
-      if (size.isEmpty) continue;
       final byPage = style['mso-position-horizontal-relative'] == 'page';
       final downByPage = style['mso-position-vertical-relative'] == 'page';
+      var place =
+          Offset(
+            _measure(style['margin-left']) - (byPage ? _left : 0),
+            _measure(style['margin-top']) - (downByPage ? _top : 0),
+          ) &
+          Size(_measure(style['width']), _measure(style['height']));
+      var flip = style['flip'] ?? '';
+      if (shape.name.local == 'line') {
+        final start = _point(shape.attribute('from'));
+        final end = _point(shape.attribute('to'));
+        place = Rect.fromPoints(
+          start,
+          end,
+        ).shift(Offset(byPage ? -_left : 0, downByPage ? -_top : 0));
+        if (end.dx < start.dx) flip += 'x';
+        if (end.dy < start.dy) flip += 'y';
+      }
+      if (place.width <= 0 && place.height <= 0) continue;
+      final stroke = shape.child('stroke');
       yield PlacedBox(
-        place:
-            Offset(
-              _measure(style['margin-left']) - (byPage ? _left : 0),
-              _measure(style['margin-top']) - (downByPage ? _top : 0),
-            ) &
-            size,
+        place,
+        BoxLook(
+          fill: _isOff(shape.attribute('filled'))
+              ? null
+              : _oldColor(shape.attribute('fillcolor')) ??
+                    const Color(0xFFFFFFFF),
+          line: _isOff(shape.attribute('stroked'))
+              ? null
+              : _oldColor(shape.attribute('strokecolor')) ??
+                    const Color(0xFF000000),
+          lineWidth: switch (shape.attribute('strokeweight')) {
+            null => 0.75,
+            final weight => _measure(weight),
+          },
+          outline: ShapeOutline(
+            outline,
+            isFlippedX: flip.contains('x'),
+            isFlippedY: flip.contains('y'),
+            startArrow: _oldArrow(stroke?.attribute('startarrow')),
+            endArrow: _oldArrow(stroke?.attribute('endarrow')),
+            dash: ShapeOutline.dashNamed(stroke?.attribute('dashstyle')),
+          ),
+          angle: (double.tryParse(style['rotation'] ?? '') ?? 0) * pi / 180,
+        ),
         content: content,
         level: int.tryParse(style['z-index'] ?? '') ?? 0,
-        fill: _isOff(shape.attribute('filled'))
-            ? null
-            : _oldColor(shape.attribute('fillcolor')) ??
-                  const Color(0xFFFFFFFF),
-        line: _isOff(shape.attribute('stroked'))
-            ? null
-            : _oldColor(shape.attribute('strokecolor')) ??
-                  const Color(0xFF000000),
-        lineWidth: switch (shape.attribute('strokeweight')) {
-          null => 0.75,
-          final weight => _measure(weight),
-        },
-        outline: switch (shape.name.local) {
-          'oval' => 'ellipse',
-          'roundrect' => 'roundRect',
-          _ => 'rect',
-        },
       );
     }
   }
+
+  /// Null for what is not known, such as a picture.
+  static String? _oldOutline(XmlElement shape, {required bool hasText}) {
+    final kind = shape.attribute('type')?.split('_t').last;
+    return switch (shape.name.local) {
+      'line' => 'line',
+      'oval' => 'ellipse',
+      'roundrect' => 'roundRect',
+      'rect' => 'rect',
+      'shape' => switch (kind) {
+        '32' => 'line',
+        '34' => 'bentConnector3',
+        '38' => 'curvedConnector3',
+        '4' => 'diamond',
+        '5' => 'triangle',
+        '13' => 'rightArrow',
+        '66' => 'leftArrow',
+        '67' => 'downArrow',
+        '68' => 'upArrow',
+        '69' => 'leftRightArrow',
+        '70' => 'upDownArrow',
+        _ => hasText ? 'rect' : null,
+      },
+      _ => null,
+    };
+  }
+
+  static String? _oldArrow(String? name) => name == 'none' ? null : name;
+
+  /// "12pt,30pt".
+  static Offset _point(String? text) => switch (text?.split(',')) {
+    [final x, final y] => Offset(_measure(x.trim()), _measure(y.trim())),
+    _ => Offset.zero,
+  };
+
+  static bool _isOn(String? value) => value == 't' || value == 'true';
 
   static bool _isOff(String? value) => value == 'f' || value == 'false';
 

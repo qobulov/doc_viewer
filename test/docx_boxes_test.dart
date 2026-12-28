@@ -4,6 +4,7 @@ import 'package:archive/archive.dart';
 import 'package:doc_viewer/features/office/docx_reader.dart';
 import 'package:doc_viewer/features/office/docx_view.dart';
 import 'package:doc_viewer/features/office/paragraph_text.dart';
+import 'package:doc_viewer/features/office/shape_outline.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -24,7 +25,8 @@ String _anchor(String content, Rect place, {int level = 1}) =>
     '${(place.top * _emu).round()}</wp:posOffset></wp:positionV>'
     '<wp:extent cx="${(place.width * _emu).round()}" '
     'cy="${(place.height * _emu).round()}"/>'
-    '$content</wp:anchor></w:drawing>';
+    '<a:graphic><a:graphicData>$content</a:graphicData></a:graphic>'
+    '</wp:anchor></w:drawing>';
 
 String _old(String text, {String style = ''}) =>
     '<w:pict><v:shape fillcolor="#f00 [1]" stroked="f" style="$style">'
@@ -37,6 +39,13 @@ String _both(String text, Rect place, {String look = '', int level = 1}) =>
     '${_anchor(_shape(text, look: look), place, level: level)}'
     '</mc:Choice><mc:Fallback>${_old(text)}</mc:Fallback>'
     '</mc:AlternateContent></w:r>';
+
+/// A shape without text.
+String _drawn(String name, Rect place, {String flip = '', String ends = ''}) =>
+    '<w:r>${_anchor('<wps:wsp><wps:spPr><a:xfrm $flip/>'
+    '<a:prstGeom prst="$name"/><a:ln w="12700"><a:solidFill>'
+    '<a:srgbClr val="0000FF"/></a:solidFill>$ends</a:ln></wps:spPr>'
+    '</wps:wsp>', place)}</w:r>';
 
 void main() {
   late Directory folder;
@@ -93,15 +102,15 @@ void main() {
     expect(boxes.size, const Size(470, 90));
     final [frame, title] = boxes.boxes;
     expect(textOf(frame), 'Frame');
-    expect(frame.fill, isNull);
-    expect(frame.line, const Color(0xFF000000));
-    expect(frame.lineWidth, 2);
+    expect(frame.look.fill, isNull);
+    expect(frame.look.line, const Color(0xFF000000));
+    expect(frame.look.lineWidth, 2);
     expect(textOf(title), 'Title');
     expect(title.place, const Rect.fromLTWH(0, 0, 100, 20));
-    expect(title.fill, const Color(0xFFFF0000));
-    expect(title.line, isNull);
-    expect(title.vertical, 0);
-    expect(title.padding.left, 0);
+    expect(title.look.fill, const Color(0xFFFF0000));
+    expect(title.look.line, isNull);
+    expect(title.look.vertical, 0);
+    expect(title.look.padding.left, 0);
   });
 
   test('boxes of empty lines stay together, text stands between', () async {
@@ -137,8 +146,8 @@ void main() {
     expect(grouped.place, const Rect.fromLTWH(50, 0, 40, 40));
     expect(textOf(old), 'Old');
     expect(old.place, const Rect.fromLTWH(72, 0, 100, 20));
-    expect(old.fill, const Color(0xFFFF0000));
-    expect(old.line, isNull);
+    expect(old.look.fill, const Color(0xFFFF0000));
+    expect(old.look.line, isNull);
   });
 
   test('a changed text is not left behind in the old copy', () async {
@@ -159,6 +168,109 @@ void main() {
       archive.find('word/document.xml')!.readBytes()!,
     );
     expect(xml, isNot(contains('Before')));
+  });
+
+  test('lines and arrows are read, but not a frame of the page', () async {
+    final arrow = _drawn(
+      'straightConnector1',
+      const Rect.fromLTWH(10, 20, 100, 50),
+      flip: 'flipV="1"',
+      ends: '<a:prstDash val="dash"/><a:tailEnd type="triangle"/>',
+    );
+    final frame = _drawn('rect', const Rect.fromLTWH(0, 0, 450, 700));
+    final blocks = await readDocx(
+      document('<w:p>$frame$arrow</w:p>${_text('Text')}'),
+    );
+    final [boxes as DocBoxes, _ as DocParagraph] = blocks;
+    final outline = boxes.boxes.single.look.outline;
+    expect(outline.endArrow, 'triangle');
+    expect(outline.startArrow, isNull);
+    expect(outline.dash, isNotEmpty);
+    expect(boxes.boxes.single.look.line, const Color(0xFF0000FF));
+    // From the lower left corner to the upper right one.
+    final metric = outline.path(const Size(100, 50)).computeMetrics().single;
+    expect(metric.getTangentForOffset(0)!.position, const Offset(0, 50));
+    expect(
+      metric.getTangentForOffset(metric.length)!.position,
+      const Offset(100, 0),
+    );
+    // A flat one still has a height to be drawn in.
+    final flat = await readDocx(
+      document(
+        '<w:p>${_drawn('line', const Rect.fromLTWH(0, 0, 90, 0))}</w:p>',
+      ),
+    );
+    expect((flat.single as DocBoxes).size.height, greaterThan(0));
+  });
+
+  test('old lines, and lines at paragraphs', () async {
+    const border =
+        '<w:pBdr><w:bottom w:val="single" w:sz="16" w:color="FF0000"/>'
+        '</w:pBdr>';
+    String lined(String text) =>
+        '<w:p><w:pPr>$border</w:pPr><w:r><w:t>$text</w:t></w:r></w:p>';
+    final blocks = await readDocx(
+      document(
+        '<w:p><w:r><w:pict><v:line from="100pt,0" to="0,30pt" '
+        'strokecolor="red"><v:stroke endarrow="block"/></v:line></w:pict>'
+        '</w:r></w:p>${lined('One')}${lined('Two')}'
+        '<w:p><w:r><w:pict><v:rect style="width:0;height:1.5pt" o:hr="t" '
+        'xmlns:o="o"/></w:pict></w:r></w:p>',
+      ),
+    );
+    final [
+      line as DocBoxes,
+      one as DocParagraph,
+      two as DocParagraph,
+      rule as DocBoxes,
+    ] = blocks;
+    final look = line.boxes.single.look;
+    expect(look.outline.isFlippedX, isTrue);
+    expect(look.outline.endArrow, 'block');
+    expect(look.line, const Color(0xFFFF0000));
+    // One line under both.
+    expect(one.border, isNull);
+    expect(two.border!.bottom.width, 2);
+    expect(rule.boxes.single.place.width, 450);
+  });
+
+  testWidgets('every shape can be drawn, of any size', (tester) async {
+    const names = [
+      'line', 'straightConnector1', 'bentConnector2', 'bentConnector3', //
+      'curvedConnector2', 'curvedConnector3', 'arc', 'leftBrace',
+      'rightBrace', 'leftBracket', 'rightBracket', 'ellipse', 'roundRect',
+      'triangle', 'rtTriangle', 'diamond', 'parallelogram', 'trapezoid',
+      'hexagon', 'homePlate', 'chevron', 'pentagon', 'star4', 'star5',
+      'star6', 'plus', 'rightArrow', 'leftArrow', 'leftRightArrow', 'upArrow',
+      'downArrow', 'upDownArrow', 'wedgeRectCallout', 'wedgeEllipseCallout',
+      'wedgeRoundRectCallout', 'own', 'unknown',
+    ];
+    for (final size in const [Size(90, 40), Size(90, 0), Size(0, 40)]) {
+      await tester.pumpWidget(
+        Stack(
+          textDirection: TextDirection.ltr,
+          children: [
+            for (final name in names)
+              CustomPaint(
+                size: size,
+                painter: ShapePainter(
+                  outline: ShapeOutline(
+                    name,
+                    isFlippedX: true,
+                    startArrow: 'oval',
+                    endArrow: 'arrow',
+                    dash: const [3, 1],
+                  ),
+                  fill: Colors.red,
+                  line: Colors.black,
+                  lineWidth: 1,
+                ),
+              ),
+          ],
+        ),
+      );
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('are shown on a phone, in a table and in the dark', (

@@ -7,6 +7,7 @@ import 'package:flutter/painting.dart';
 
 import '../office_package.dart';
 import '../pptx_reader.dart';
+import '../shape_outline.dart';
 import '../styled_text.dart';
 import 'compound_file.dart';
 import 'doc_drawings.dart';
@@ -386,13 +387,15 @@ class _Painter {
           ? drawingColor(settings[0x1C0] ?? 0x08000001, _colors)
           : null,
       lineWidth: (settings[0x1CB] ?? 9525) / 12700,
-      outline: isLine
-          ? 'line'
-          : switch (kind) {
-              2 => 'roundRect',
-              3 => 'ellipse',
-              _ => 'rect',
-            },
+      outline: ShapeOutline(
+        isLine
+            ? 'line'
+            : switch (kind) {
+                2 => 'roundRect',
+                3 => 'ellipse',
+                _ => 'rect',
+              },
+      ),
       image: image,
       note: isPicture && image == null ? ShapeNote.picture : null,
       text: _text(record.child(0xF00D), settings, texts),

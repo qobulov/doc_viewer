@@ -8,6 +8,7 @@ import 'package:xml/xml.dart';
 import '../docx_reader.dart';
 import '../office_package.dart';
 import '../pptx_reader.dart';
+import '../shape_outline.dart';
 import '../styled_text.dart';
 import 'odf_styles.dart';
 import 'odt_reader.dart';
@@ -162,7 +163,7 @@ class _OdpReader {
           odfColor(_graphic(element, 'stroke-color')) ??
           const Color(0xFF000000),
       lineWidth: width,
-      outline: 'line',
+      outline: const ShapeOutline('line'),
     );
   }
 
@@ -190,13 +191,13 @@ class _OdpReader {
       },
       line: hasLine ? odfColor(_graphic(element, 'stroke-color')) : null,
       lineWidth: max(0.75, odfLength(_graphic(element, 'stroke-width')) ?? 0),
-      outline: switch (element.name.local) {
+      outline: ShapeOutline(switch (element.name.local) {
         'ellipse' || 'circle' => 'ellipse',
         _ when kind.endsWith('ellipse') => 'ellipse',
         _ when kind == 'round-rectangle' || kind.endsWith('roundRect') =>
           'roundRect',
         _ => 'rect',
-      },
+      }),
       text: _textOf(element),
     );
   }

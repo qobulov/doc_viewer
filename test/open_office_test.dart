@@ -45,9 +45,9 @@ void expectSlides(List<Slide> slides) {
     [32, 28, 32],
   );
   final shapes = slides[2].shapes;
-  expect(shapes[1].outline, 'roundRect');
+  expect(shapes[1].outline.name, 'roundRect');
   expect(shapes[1].fill, const Color(0xFF1E785A));
-  expect(shapes[2].outline, 'ellipse');
+  expect(shapes[2].outline.name, 'ellipse');
   expect(shapes[2].fill, isNotNull);
   expect(shapes.where((shape) => shape.image != null), hasLength(1));
 }

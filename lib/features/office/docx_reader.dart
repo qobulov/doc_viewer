@@ -17,7 +17,7 @@ sealed class DocBlock {
 }
 
 class DocParagraph extends DocBlock {
-  const DocParagraph(this.text, this.images, this.spaceAfter);
+  const DocParagraph(this.text, this.images, this.spaceAfter, {this.border});
 
   final StyledParagraph text;
   final List<DocImage> images;
@@ -25,8 +25,14 @@ class DocParagraph extends DocBlock {
   /// In points.
   final double spaceAfter;
 
+  /// Lines around the paragraph, their widths in points.
+  final Border? border;
+
   bool get isEmpty =>
-      images.isEmpty && text.marker.isEmpty && text.text.trim().isEmpty;
+      border == null &&
+      images.isEmpty &&
+      text.marker.isEmpty &&
+      text.text.trim().isEmpty;
 
   /// Of one line, in points.
   double get lineHeight => (text.firstLook.size ?? 11) * 1.2 + spaceAfter;
@@ -60,8 +66,8 @@ class DocImage {
   final double height;
 }
 
-/// Text boxes, each at its place. Together they stand in the text before the
-/// paragraph that they belong to.
+/// Text boxes, lines, arrows and other shapes, each at its place. Together they
+/// stand in the text before the paragraph that they belong to.
 class DocBoxes extends DocBlock {
   const DocBoxes(this.size, this.boxes);
 
@@ -73,25 +79,13 @@ class DocBoxes extends DocBlock {
 }
 
 class DocBox {
-  DocBox(PlacedBox box, this.place, this.blocks)
-    : fill = box.fill,
-      line = box.line,
-      lineWidth = box.lineWidth,
-      outline = box.outline,
-      padding = box.padding,
-      vertical = box.vertical;
+  const DocBox(this.place, this.look, this.blocks, this.image);
 
   /// In points.
   final Rect place;
+  final BoxLook look;
   final List<DocBlock> blocks;
-  final Color? fill;
-  final Color? line;
-  final double lineWidth;
-  final String outline;
-  final EdgeInsets padding;
-
-  /// -1 at the top, 0 in the middle, 1 at the bottom.
-  final double vertical;
+  final Uint8List? image;
 }
 
 /// All paragraphs of a block, also those in its cells and boxes.
@@ -176,7 +170,8 @@ class _DocxReader {
     final blocks = <DocBlock>[];
     final group = _BoxGroup();
     void closeGroup() {
-      if (group.boxes.isNotEmpty) blocks.add(_boxesOf(group, width));
+      final boxes = withoutPageFrames(group.boxes);
+      if (boxes.isNotEmpty) blocks.add(_boxesOf(boxes, width));
       group.clear();
     }
 
@@ -197,8 +192,9 @@ class _DocxReader {
         blocks.addAll(inner);
         continue;
       }
-      final paragraph = _paragraph(element);
-      group.add(_boxes.of(element));
+      final boxes = _boxes.of(element);
+      final paragraph = _paragraph(element, hasBoxes: boxes.isNotEmpty);
+      group.add(boxes);
       if (group.boxes.isNotEmpty && paragraph.isEmpty) {
         // Empty lines only make room for the boxes that float over them.
         group.down += paragraph.lineHeight;
@@ -211,21 +207,24 @@ class _DocxReader {
     return blocks;
   }
 
-  DocBoxes _boxesOf(_BoxGroup group, double? width) {
-    final boxes = group.boxes.indexed.toList()
+  DocBoxes _boxesOf(List<PlacedBox> placed, double? width) {
+    final boxes = placed.indexed.toList()
       ..sort((a, b) {
         final byLevel = a.$2.level.compareTo(b.$2.level);
         return byLevel != 0 ? byLevel : a.$1.compareTo(b.$1);
       });
     final all = boxes
-        .map((box) => box.$2.place)
+        .map((box) => box.$2.bounds)
         .reduce((a, b) => a.expandToInclude(b));
     final left = width == null ? all.left : min(0.0, all.left);
     final right = max(width ?? 0, all.right);
     final corner = Offset(left, all.top);
     return DocBoxes(Size(right - left, all.height), [
       for (final (_, box) in boxes)
-        DocBox(box, box.place.shift(-corner), _blocks(box.content)),
+        DocBox(box.place.shift(-corner), box.look, switch (box.content) {
+          null => const [],
+          final content => _blocks(content),
+        }, _package.bytes(_images[box.picture] ?? '')),
     ]);
   }
 
@@ -300,7 +299,8 @@ class _DocxReader {
 
   // --- Paragraphs ---
 
-  DocParagraph _paragraph(XmlElement paragraph) {
+  /// Its pictures stand among its boxes, when it has any.
+  DocParagraph _paragraph(XmlElement paragraph, {required bool hasBoxes}) {
     final properties = paragraph.child('pPr');
     final style = _style(
       properties?.child('pStyle')?.attribute('val') ?? _defaultStyle,
@@ -337,9 +337,42 @@ class _DocxReader {
         indent: (left / 20).clamp(0, 120).toDouble(),
         marker: item?.marker ?? '',
       ),
-      _imagesIn(paragraph),
+      hasBoxes ? const [] : _imagesIn(paragraph),
       (after / 20).clamp(0, 24).toDouble(),
+      border: _border(paragraph, settings),
     );
+  }
+
+  /// The lines around a paragraph. Neighbours with the same ones are one box.
+  Border? _border(XmlElement paragraph, List<XmlElement> settings) {
+    final lines = settings.map((it) => it.child('pBdr')).nonNulls.firstOrNull;
+    if (lines == null) return null;
+    bool isAlike(XmlElement? other) =>
+        other?.path(['pPr', 'pBdr'])?.toXmlString() == lines.toXmlString();
+    BorderSide side(String name) {
+      final line = lines.child(name);
+      final kind = line?.attribute('val');
+      if (line == null || kind == 'nil' || kind == 'none') {
+        return BorderSide.none;
+      }
+      return BorderSide(
+        color:
+            parseHexColor(line.attribute('color')) ?? const Color(0xFF000000),
+        width: ((line.number('sz') ?? 4) / 8).clamp(0.25, 12),
+      );
+    }
+
+    final border = Border(
+      top: isAlike(paragraph.previousElementSibling)
+          ? BorderSide.none
+          : side('top'),
+      bottom: isAlike(paragraph.nextElementSibling)
+          ? BorderSide.none
+          : side('bottom'),
+      left: side('left'),
+      right: side('right'),
+    );
+    return border == const Border() ? null : border;
   }
 
   RunLook _lookOf(XmlElement node, XmlElement paragraph, RunLook base) {

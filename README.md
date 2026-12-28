@@ -47,6 +47,8 @@ and books get dark too (`pageColor`); pictures and slides keep their own colors.
 - Certificates (`pfx_reader.dart`): owner, issuer and dates. The private key is not decrypted, the password is not kept,
   and the file does not go to the recent files.
 - HTML runs in a web view without internet and without access to other files. Links on it and in a PDF are shown and can be copied.
+- Lines, arrows, text boxes and other shapes (`shape_outline.dart`) are drawn at their places in DOCX (`docx_boxes.dart`)
+  and PPTX. In DOCX they stand before the paragraph they belong to; a frame around a whole page is left out.
 - DOC, XLS and PPT (`office/old/`), RTF and OpenDocument (`office/open/`) are read into the same models as DOCX, XLSX
   and PPTX. Text boxes, notes and headers are left out;
   XLS shows the stored results of formulas.

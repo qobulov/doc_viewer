@@ -6,6 +6,7 @@ import 'docx_view.dart';
 import 'office_editing.dart';
 import 'paragraph_view.dart';
 import 'pptx_reader.dart';
+import 'shape_outline.dart';
 import 'styled_text.dart';
 
 /// All slides below each other, each as wide as the screen. Two fingers make a
@@ -183,46 +184,20 @@ class _ShapeView extends StatelessWidget {
     final note = shape.note;
     if (note != null) return PictureNote(size: shape.box.size, note: note);
     if (shape.rows.isNotEmpty) return _table();
-    if (shape.outline == 'line') return _line();
-    return DecoratedBox(
-      decoration: _decoration(),
-      child: shape.text.paragraphs.isEmpty
-          ? null
-          : _SlideTextView(text: shape.text, editing: editing, search: search),
-    );
-  }
-
-  Widget _line() => ColoredBox(
-    color: shape.line ?? Colors.transparent,
-    child: SizedBox(
-      width: shape.box.width < 1 ? shape.lineWidth : null,
-      height: shape.box.height < 1 ? shape.lineWidth : null,
-    ),
-  );
-
-  Decoration _decoration() {
-    final line = shape.line;
-    final side = line == null
-        ? BorderSide.none
-        : BorderSide(color: line, width: shape.lineWidth);
+    final text = shape.text.paragraphs.isEmpty
+        ? null
+        : _SlideTextView(text: shape.text, editing: editing, search: search);
     final image = shape.image;
-    return ShapeDecoration(
-      color: shape.fill,
-      image: image == null
-          ? null
-          : DecorationImage(
-              image: MemoryImage(image),
-              fit: BoxFit.fill,
-              onError: (_, _) {},
-            ),
-      shape: switch (shape.outline) {
-        'ellipse' => OvalBorder(side: side),
-        'roundRect' => RoundedRectangleBorder(
-          side: side,
-          borderRadius: BorderRadius.circular(shape.box.shortestSide * 0.16667),
-        ),
-        _ => RoundedRectangleBorder(side: side),
-      },
+    return CustomPaint(
+      painter: ShapePainter(
+        outline: shape.outline,
+        fill: shape.fill,
+        line: shape.line,
+        lineWidth: shape.lineWidth,
+      ),
+      child: image == null
+          ? text
+          : ShapeImage(image, outline: shape.outline, child: text),
     );
   }
 
