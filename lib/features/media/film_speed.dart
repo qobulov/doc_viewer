@@ -1,9 +1,8 @@
 import 'dart:io';
-import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:path_provider/path_provider.dart';
+import 'mp4.dart';
 
 /// Some sites take only 30 pictures a second, so films of 60 are sent there with
 /// all their times doubled. The picture then runs at half its speed, while the
@@ -12,80 +11,32 @@ import 'package:path_provider/path_provider.dart';
 ///
 /// Gives a copy with the right times, or null for a film that is as it should be.
 /// The caller deletes the copy.
-Future<File?> correctedFilm(String path) async {
-  try {
-    final folder = await _folder;
-    // iOS wants to see the ending.
-    final copy = '${folder.path}/${_next++}.mp4';
-    return await Isolate.run(() => correctFilm(path, copy)) ? File(copy) : null;
-  } catch (_) {
-    // The player says what is wrong with a damaged one.
-    return null;
-  }
-}
-
-/// Emptied before the first film since the app started.
-final Future<Directory> _folder = () async {
-  final folder = Directory('${(await getTemporaryDirectory()).path}/films');
-  if (await folder.exists()) await folder.delete(recursive: true);
-  return folder.create(recursive: true);
-}();
-int _next = 0;
+Future<File?> correctedFilm(String path) => filmCopy(path, correctFilm);
 
 /// Writes the corrected film to [copy]; false when there is nothing to correct.
 bool correctFilm(String path, String copy) {
   final file = File(path).openSync();
-  final int start;
-  final Uint8List moov;
+  final ({int start, Mp4Box box})? moov;
   try {
-    final found = _findMoov(file);
-    if (found == null) return false;
-    start = found.start;
-    file.setPositionSync(start);
-    moov = file.readSync(found.length);
+    moov = findMoov(file);
   } finally {
     file.closeSync();
   }
-  if (!_correct(_Box('moov', moov, 0, moov.length))) return false;
+  if (moov == null || !_correct(moov.box)) return false;
   final target = File(path).copySync(copy).openSync(mode: FileMode.append);
   try {
     // The same length, so the pictures and the sound stay where they are.
     target
-      ..setPositionSync(start)
-      ..writeFromSync(moov);
+      ..setPositionSync(moov.start)
+      ..writeFromSync(moov.box.bytes);
   } finally {
     target.closeSync();
   }
   return true;
 }
 
-const _maxMoov = 64 << 20;
-
-/// The part with the times, at the start or at the end of the file.
-({int start, int length})? _findMoov(RandomAccessFile file) {
-  final end = file.lengthSync();
-  for (var at = 0; at + 16 <= end;) {
-    file.setPositionSync(at);
-    final head = ByteData.sublistView(file.readSync(16));
-    final (size, headSize) = switch (head.getUint32(0)) {
-      0 => (end - at, 8),
-      1 => (head.getUint64(8), 16),
-      final size => (size, 8),
-    };
-    final type = String.fromCharCodes(head.buffer.asUint8List(4, 4));
-    if (at == 0 && type != 'ftyp' || size < headSize) return null;
-    if (type == 'moov') {
-      return size > _maxMoov || at + size > end
-          ? null
-          : (start: at + headSize, length: size - headSize);
-    }
-    at += size;
-  }
-  return null;
-}
-
 /// Changes the times in [moov] when they are wrong.
-bool _correct(_Box moov) {
+bool _correct(Mp4Box moov) {
   final tracks = [...moov.all('trak').map(_Track.new)];
   final sounds = [...tracks.where((track) => track.kind == 'soun')];
   final films = [...tracks.where((track) => track.kind == 'vide')];
@@ -117,7 +68,7 @@ int? _timesTooSlow(_Sound sound, _Track film) {
 }
 
 /// The length in a head of the film or of a track.
-void _shorten(_Box head, int times) {
+void _shorten(Mp4Box head, int times) {
   final isTrack = head.type == 'tkhd';
   if (head.version == 0) {
     final at = isTrack ? 20 : 16;
@@ -128,42 +79,10 @@ void _shorten(_Box head, int times) {
   }
 }
 
-class _Box {
-  _Box(this.type, Uint8List bytes, int start, int end)
-    : bytes = Uint8List.sublistView(bytes, start, end);
-
-  final String type;
-
-  /// Without the size and the type.
-  final Uint8List bytes;
-  late final data = ByteData.sublistView(bytes);
-
-  int get version => bytes[0];
-
-  Iterable<_Box> all(String type, {int from = 0}) sync* {
-    for (var at = from; at + 8 <= bytes.length;) {
-      final size = data.getUint32(at);
-      if (size < 8 || at + size > bytes.length) return;
-      final found = String.fromCharCodes(bytes, at + 4, at + 8);
-      if (found == type) yield _Box(found, bytes, at + 8, at + size);
-      at += size;
-    }
-  }
-
-  _Box? one(String path, {int from = 0}) {
-    _Box? box = this;
-    for (final type in path.split('/')) {
-      box = box!.all(type, from: from).firstOrNull;
-      if (box == null) return null;
-    }
-    return box;
-  }
-}
-
 class _Track {
   _Track(this.box);
 
-  final _Box box;
+  final Mp4Box box;
   late final _head = box.one('mdia/mdhd')!;
 
   /// How many of each length follow each other.

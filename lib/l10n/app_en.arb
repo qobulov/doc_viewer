@@ -511,5 +511,6 @@
   "protectedNotYet": "RAR and 7Z with a password do not open on the iPhone yet",
   "protectedNotYetDetail": "A ZIP with a password opens.",
   "turnFilm": "Turn",
-  "speedCorrected": "The times in this film were wrong. It plays at the right speed now."
+  "speedCorrected": "The times in this film were wrong. It plays at the right speed now.",
+  "filmLightened": "This film is too heavy for this device, so it plays with fewer pictures a second."
 }

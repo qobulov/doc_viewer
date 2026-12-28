@@ -12,6 +12,7 @@ import '../file_manager/local_file.dart';
 import '../viewer/viewer_message.dart';
 import '../viewer/viewer_scaffold.dart';
 import 'film_speed.dart';
+import 'film_weight.dart';
 
 /// Plays video and sound with what the device can decode.
 class MediaViewer extends StatefulWidget {
@@ -19,12 +20,16 @@ class MediaViewer extends StatefulWidget {
     super.key,
     required this.file,
     this.correct = correctedFilm,
+    this.lighten = lighterFilm,
   });
 
   final LocalFile file;
 
   /// Gives a copy to play in place of a film with wrong times.
   final Future<File?> Function(String path) correct;
+
+  /// Gives a copy with fewer pictures, for a device that refuses the film.
+  final Future<File?> Function(String path) lighten;
 
   @override
   State<MediaViewer> createState() => _MediaViewerState();
@@ -36,7 +41,7 @@ class _MediaViewerState extends State<MediaViewer> {
   bool _hasPlayer = false;
 
   /// Deleted with the viewer.
-  File? _corrected;
+  final _copies = <File>[];
   static const _screen = MethodChannel('doc_viewer/screen');
 
   bool _isReady = false;
@@ -61,38 +66,76 @@ class _MediaViewerState extends State<MediaViewer> {
     unawaited(_start());
   }
 
-  Future<void> _makePlayer() async {
-    if (widget.file.category == FileCategory.video) {
-      _corrected = await widget.correct(widget.file.path);
+  /// What to play, best first: the next one is for a device that refuses those
+  /// before it.
+  Stream<({File file, String? note})> _versions() async* {
+    final file = File(widget.file.path);
+    if (widget.file.category != FileCategory.video) {
+      yield (file: file, note: null);
+      return;
     }
-    if (!mounted) return _removeCorrected();
-    _player = VideoPlayerController.file(_corrected ?? File(widget.file.path))
-      ..addListener(_keepAwake)
-      ..addListener(_keepPlace);
-    _hasPlayer = true;
+    final (:speedCorrected, :filmLightened) = _notes;
+    final corrected = await _copy(widget.correct, file);
+    final film = corrected ?? file;
+    yield (file: film, note: corrected == null ? null : speedCorrected);
+    final lighter = await _copy(widget.lighten, film);
+    if (lighter != null) yield (file: lighter, note: filmLightened);
+    if (corrected != null) yield (file: file, note: null);
   }
 
-  void _removeCorrected() {
-    _corrected?.delete().ignore();
-    _corrected = null;
+  late final _notes = (
+    speedCorrected: context.l10n.speedCorrected,
+    filmLightened: context.l10n.filmLightened,
+  );
+
+  Future<File?> _copy(
+    Future<File?> Function(String path) make,
+    File film,
+  ) async {
+    final copy = await make(film.path);
+    if (copy != null) _copies.add(copy);
+    return copy;
   }
 
-  void _tellCorrected() =>
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(context.l10n.speedCorrected)));
+  void _removeCopies() {
+    for (final copy in _copies) {
+      copy.delete().ignore();
+    }
+    _copies.clear();
+  }
 
   Future<void> _start() async {
     try {
-      await _makePlayer();
-      if (!mounted) return;
-      await _player.initialize();
-      if (!mounted) return;
-      setState(() => _isReady = true);
-      if (_corrected != null) _tellCorrected();
-      await _goBack();
-      await _player.play();
+      await for (final (:file, :note) in _versions()) {
+        if (!mounted) return _removeCopies();
+        if (!await _canPlay(file)) continue;
+        if (!mounted) return;
+        setState(() => _isReady = true);
+        if (note != null) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(note)));
+        }
+        await _goBack();
+        return await _player.play();
+      }
     } catch (_) {
-      if (mounted) setState(() => _hasFailed = true);
+      // Told below, as when no version can be played.
+    }
+    if (!mounted) return _removeCopies();
+    setState(() => _hasFailed = true);
+  }
+
+  Future<bool> _canPlay(File file) async {
+    if (_hasPlayer) unawaited(_player.dispose());
+    _player = VideoPlayerController.file(file)
+      ..addListener(_keepAwake)
+      ..addListener(_keepPlace);
+    _hasPlayer = true;
+    try {
+      await _player.initialize();
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -123,7 +166,7 @@ class _MediaViewerState extends State<MediaViewer> {
   void dispose() {
     _setAwake(false);
     if (_hasPlayer) _player.dispose();
-    _removeCorrected();
+    _removeCopies();
     super.dispose();
   }
 

@@ -141,6 +141,13 @@ Some sites take only 30 pictures a second, so films of 60 are sent there with al
 its speed and leaves its sound behind. `film_speed.dart` compares the length of the sound with its times and, when the film
 is 2 to 4 times too slow, plays a copy with corrected times. Nothing is encoded again and the file itself stays as it is.
 
+## Films too heavy for the device
+
+Some devices refuse a film before it begins: the Galaxy Tab S9 FE takes 4K only up to about 30 pictures a second. When a film
+of 60 is refused, `film_weight.dart` makes a copy without the pictures that no other one is built on, about every second
+one. The rest stay as they are, so this takes less than a second for a short film. Films without such pictures cannot be helped
+this way.
+
 ## Text from pictures
 
 `lib/features/found_text` and `TextRecognition.kt` read the text of a picture or a scanned PDF

@@ -966,4 +966,8 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get speedCorrected =>
       'В этом видео была указана неверная скорость. Теперь оно идёт с правильной.';
+
+  @override
+  String get filmLightened =>
+      'Это видео слишком тяжёлое для устройства, поэтому показывается меньше кадров в секунду.';
 }

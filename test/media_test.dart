@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:doc_viewer/features/file_manager/local_file.dart';
 import 'package:doc_viewer/features/media/film_speed.dart';
+import 'package:doc_viewer/features/media/film_weight.dart';
 import 'package:doc_viewer/features/media/media_viewer.dart';
 import 'package:doc_viewer/l10n/l10n.dart';
 import 'package:flutter/material.dart';
@@ -12,9 +13,12 @@ import 'package:video_player_platform_interface/video_player_platform_interface.
 
 /// A film of [size]; sound alone has no size.
 class FakePlayer extends VideoPlayerPlatform {
-  FakePlayer(this.size);
+  FakePlayer(this.size, {this.refused = const {}});
 
   final Size size;
+
+  /// Files too heavy for this device.
+  final Set<String> refused;
   String? played;
 
   @override
@@ -27,13 +31,15 @@ class FakePlayer extends VideoPlayerPlatform {
   }
 
   @override
-  Stream<VideoEvent> videoEventsFor(int playerId) => Stream.value(
-    VideoEvent(
-      eventType: VideoEventType.initialized,
-      duration: const Duration(seconds: 27),
-      size: size,
-    ),
-  );
+  Stream<VideoEvent> videoEventsFor(int playerId) => refused.contains(played)
+      ? Stream.error(PlatformException(code: 'VideoError', message: 'Refused'))
+      : Stream.value(
+          VideoEvent(
+            eventType: VideoEventType.initialized,
+            duration: const Duration(seconds: 27),
+            size: size,
+          ),
+        );
 
   @override
   Widget buildViewWithOptions(VideoViewOptions options) =>
@@ -61,12 +67,18 @@ void main() {
   setUpAll(() => folder = Directory.systemTemp.createTempSync('media'));
   tearDownAll(() => folder.deleteSync(recursive: true));
 
-  Future<void> open(WidgetTester tester, Size film, {File? corrected}) async {
+  Future<void> open(
+    WidgetTester tester,
+    Size film, {
+    File? corrected,
+    File? lighter,
+    Set<String> refused = const {},
+  }) async {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('doc_viewer/screen'),
       (_) async => null,
     );
-    VideoPlayerPlatform.instance = FakePlayer(film);
+    VideoPlayerPlatform.instance = FakePlayer(film, refused: refused);
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -74,10 +86,11 @@ void main() {
         home: MediaViewer(
           file: LocalFile(name: 'film.mp4', path: '/film.mp4', size: 1),
           correct: (_) async => corrected,
+          lighten: (_) async => lighter,
         ),
       ),
     );
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 20; i++) {
       await tester.pump();
     }
   }
@@ -117,6 +130,52 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 50)),
     );
     expect(film.existsSync(), isFalse);
+  });
+
+  testWidgets('a film too heavy for the device is played in another version', (
+    tester,
+  ) async {
+    const size = Size(64, 112);
+    final corrected = File('${folder.path}/1.mp4');
+    final lighter = File('${folder.path}/2.mp4');
+    String? played() => (VideoPlayerPlatform.instance as FakePlayer).played;
+
+    await open(tester, size, lighter: lighter);
+    expect(played(), '/film.mp4');
+    await tester.pumpWidget(const SizedBox());
+
+    await open(tester, size, lighter: lighter, refused: {'/film.mp4'});
+    expect(played(), lighter.path);
+    expect(find.textContaining('fewer pictures'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+
+    // Better at a wrong speed than not at all.
+    final refused = {corrected.path};
+    await open(tester, size, corrected: corrected, refused: refused);
+    expect(played(), '/film.mp4');
+    expect(find.byKey(const Key('film')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+
+    await open(tester, size, refused: {'/film.mp4'});
+    expect(find.text('Cannot play this file'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  test('pictures that no other needs are left out', () {
+    for (final name in ['fast_avc', 'fast_hevc']) {
+      final path = 'test/media/$name.mp4';
+      final copy = '${folder.path}/$name.mp4';
+      expect(lightenFilm(path, copy), isTrue, reason: name);
+      // The old list of the pictures is all that no longer counts.
+      final expected = File(path).readAsBytesSync();
+      final list = latin1.decode(expected).indexOf('moov');
+      expected.setAll(list, 'free'.codeUnits);
+      final after = File(copy).readAsBytesSync();
+      expect(after.sublist(0, expected.length), expected, reason: name);
+      // It has about 30 a second now.
+      expect(lightenFilm(copy, '${folder.path}/again.mp4'), isFalse);
+    }
+    expect(lightenFilm('test/media/right.mp4', '${folder.path}/r'), isFalse);
   });
 
   test('only the times of a film are changed', () {

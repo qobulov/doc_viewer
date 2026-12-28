@@ -949,4 +949,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get speedCorrected =>
       'The times in this film were wrong. It plays at the right speed now.';
+
+  @override
+  String get filmLightened =>
+      'This film is too heavy for this device, so it plays with fewer pictures a second.';
 }

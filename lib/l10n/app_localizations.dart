@@ -1785,6 +1785,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The times in this film were wrong. It plays at the right speed now.'**
   String get speedCorrected;
+
+  /// No description provided for @filmLightened.
+  ///
+  /// In en, this message translates to:
+  /// **'This film is too heavy for this device, so it plays with fewer pictures a second.'**
+  String get filmLightened;
 }
 
 class _AppLocalizationsDelegate
